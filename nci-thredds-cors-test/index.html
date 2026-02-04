@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <body>
+    <pre id="out">Running...</pre>
+    <script>
+      const url =
+        "https://thredds.nci.org.au/thredds/dodsC/fx3/model_data/gbr1_2.0.ncml.ascii?time[0:1:0],eta[0:1:0][1000:1:1000][200:1:200]";
+
+      fetch(url, { mode: "cors" })
+        .then(r => {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.text();
+        })
+        .then(t => {
+          document.getElementById("out").textContent = t.slice(0, 2000);
+        })
+        .catch(e => {
+          document.getElementById("out").textContent = String(e);
+          console.error(e);
+        });
+    </script>
+  </body>
+</html>

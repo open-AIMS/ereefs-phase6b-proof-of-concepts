@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NCI THREDDS Point Extraction - Proof of Concept</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NCI THREDDS Point Extraction</h1>
+            <p class="subtitle">Proof of Concept</p>
+        </header>
+
+        <!-- Test Actions -->
+        <section class="test-actions">
+            <h2>Test Actions</h2>
+            <div class="button-group">
+                <button id="short-test-btn" class="btn btn-primary">Short Test</button>
+                <button id="long-test-btn" class="btn btn-primary">Long Test</button>
+                <button id="clear-data-btn" class="btn btn-secondary">Clear Data</button>
+            </div>
+            <div class="test-info">
+                <p><strong>Short Test:</strong> 24 time steps, single request (~1 Jan 2020, hourly)</p>
+                <p><strong>Long Test:</strong> ~4320 time steps, 29 chunks (~150 steps each, ~6 min total)</p>
+                <p><strong>Location:</strong> Davies Reef (i=285, j=39, k=40, depth=-8.8m)</p>
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- Resume Panel (hidden by default) -->
+        <section id="resume-panel" class="resume-panel" style="display: none;">
+            <div class="resume-content">
+                <div class="warning-icon">⚠</div>
+                <div id="resume-job-info" class="resume-info">
+                    <!-- Populated by JavaScript -->
+                </div>
+                <div class="button-group">
+                    <button id="resume-btn" class="btn btn-primary">Resume</button>
+                    <button id="discard-btn" class="btn btn-secondary">Discard</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Status Section -->
+        <section class="status-section">
+            <h2>Status</h2>
+            <div class="status-display">
+                <span id="status-text">Idle</span>
+            </div>
+        </section>
+
+        <!-- Progress Section -->
+        <section class="progress-section">
+            <h2>Progress</h2>
+            <div class="progress-container">
+                <div class="progress-bar-bg">
+                    <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+                </div>
+                <div id="progress-text" class="progress-text">0% (0/0)</div>
+            </div>
+        </section>
+
+        <!-- Chunk Log -->
+        <section class="log-section">
+            <h2>Chunk Log</h2>
+            <div id="chunk-log" class="chunk-log">
+                <!-- Log entries will be added here -->
+            </div>
+        </section>
+
+        <!-- Download Section -->
+        <section class="download-section">
+            <button id="download-csv-btn" class="btn btn-success" disabled>Download CSV</button>
+            <p class="help-text">Enabled when extraction is complete</p>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <p>Dataset: GBR4 Hydro v4 (fx3/GBR4_H4p0_ABARRAr2_OBRAN2020_FG2Gv3_Dhnd.ncml)</p>
+            <p>Variable: temp (temperature)</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="storage.js"></script>
+    <script src="opendap.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
