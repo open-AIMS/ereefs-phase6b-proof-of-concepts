@@ -1,0 +1,89 @@
+/**
+ * CSS Custom Properties - eReefs Branding
+ * Based on eReefs visual identity
+ */
+
+:root {
+    /* Brand Colors */
+    --ereefs-white: #FFFFFF;
+    --ereefs-darkest-blue: #212529;
+    --ereefs-dark-blue: #0F528C;
+    --ereefs-light-blue: #55A6D9;
+    --ereefs-lightest-blue: #CBFDFF;
+    --ereefs-light-grey: #CFDCE8;
+    --ereefs-dark-grey: #707070;
+    
+    /* Semantic Colors */
+    --color-primary: var(--ereefs-dark-blue);
+    --color-secondary: var(--ereefs-light-blue);
+    --color-accent: var(--ereefs-lightest-blue);
+    --color-text-dark: var(--ereefs-darkest-blue);
+    --color-text-light: var(--ereefs-white);
+    --color-border: var(--ereefs-light-grey);
+    --color-muted: var(--ereefs-dark-grey);
+    
+    /* Status Colors */
+    --color-info: var(--ereefs-lightest-blue);
+    --color-success: #28a745;
+    --color-warning: #ffc107;
+    --color-danger: #dc3545;
+    
+    /* Typography */
+    --font-family-base: Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --font-family-headings: 'Open Sans Condensed', 'Open Sans', sans-serif;
+    --font-family-code: Menlo, "DejaVu Sans Mono", "Ubuntu Mono", Courier, "Courier New", monospace, sans-serif;
+    
+    --font-size-base: 16px;
+    --font-size-sm: 0.875rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.5rem;
+    
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-bold: 700;
+    
+    --line-height-base: 1.5;
+    --line-height-tight: 1.2;
+    
+    /* Spacing */
+    --spacing-xs: 0.25rem;
+    --spacing-sm: 0.5rem;
+    --spacing-md: 1rem;
+    --spacing-lg: 1.5rem;
+    --spacing-xl: 2rem;
+    --spacing-2xl: 3rem;
+    
+    /* Layout */
+    --header-height: 70px;
+    --navigation-width: 250px;
+    --max-content-width: 1400px;
+    
+    /* Borders */
+    --border-radius-sm: 4px;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    
+    --border-width: 1px;
+    --border-style: solid;
+    --border-color: var(--color-border);
+    
+    /* Shadows */
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+    
+    /* Transitions */
+    --transition-fast: 150ms ease;
+    --transition-base: 250ms ease;
+    --transition-slow: 350ms ease;
+    
+    /* Z-index layers */
+    --z-index-base: 1;
+    --z-index-dropdown: 100;
+    --z-index-sticky: 200;
+    --z-index-fixed: 300;
+    --z-index-modal-backdrop: 400;
+    --z-index-modal: 500;
+    --z-index-popover: 600;
+    --z-index-tooltip: 700;
+}

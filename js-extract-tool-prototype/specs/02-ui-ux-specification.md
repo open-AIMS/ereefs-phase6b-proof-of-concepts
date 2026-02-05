@@ -30,23 +30,30 @@ The landing page introduces users to the data extraction tool, explains the eRee
 
 **Hero Banner Section:**
 
-Full-width hero banner with video background:
+Full-width hero banner with video background (positioned above side navigation):
 
 * **Background video:** `ereefs-hero-keppels-480p-2mbps.mp4`
-  * Looped, autoplay, muted
-  * Full viewport width
-* **Black overlay:** Opacity 0.4 to improve text visibility
+  * Looped, autoplay, muted, playsinline
+  * Full width, covers entire hero section
+  * Aspect ratio maintained via object-fit: cover
+* **Black overlay:** `rgba(0, 0, 0, 0.4)` to improve text visibility
+* **Height:** Responsive
+  * 500px default
+  * 400px at <1000px width
+  * 350px at <800px width  
+  * 300px at <768px width
 * **Overlaid content (centered):**
   * **Primary heading:** "eReefs Data Extraction Tool"
     * Color: White
     * Font weight: 700 (bold)
-    * Font size: 3em
+    * Font size: 3em (scales down on mobile)
   * **Subtitle:** "Download environmental conditions at your research sites on the Great Barrier Reef"
-    * Color: `#55a6d9` (muted blue)
-    * Font size: 2.2em
+    * Color: White
+    * Font size: 1.25rem (scales down on mobile)
   * **Call to action button:** "Get started"
-    * Large, prominent button
-    * Opens extraction wizard
+    * Primary button style
+    * Links to `#wizard` (opens extraction wizard)
+    * Large size (`btn-lg`)
 
 **Main Content:**
 Use text and visuals side-by-side, alternate the text and visual between sections.
@@ -642,17 +649,19 @@ The UI allows users to submit multiple jobs but processes them one at a time to 
 
 ### 9.1 Overall Application Layout
 
+**General Layout** (Wizard and Downloads Pages):
+
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ eReefs logo        Home  About  Research  Outputs  Contact                    │
+│ [eReefs logo]  eReefs Data Extraction Tool   Home About Research Outputs Cont│
 ├──────────────┬───────────────────────────────────────────────────────────────┤
 │              │                                                               │
 │  SIDE NAV    │  PRIMARY WORKSPACE                                            │
-│              │  (Landing Page, Extraction Wizard, or Downloads Page)          │
+│              │  (Extraction Wizard or Downloads Page)                         │
 │  ┌────────┐  │                                                               │
 │  │ Home     │  │                                                               │
-│  │ New      │  │                                                               │
-│  │ Extraction│  │                                                               │
+│  │ Extract  │  │                                                               │
+│  │   Data   │  │                                                               │
 │  │ Downloads│  │                                                               │
 │  │   (1)    │  │                                                               │
 │  └────────┘  │                                                               │
@@ -661,11 +670,54 @@ The UI allows users to submit multiple jobs but processes them one at a time to 
 └──────────────┴───────────────────────────────────────────────────────────────┘
 ```
 
+**Landing Page Layout** (Full-width hero and footer):
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ [eReefs logo]  eReefs Data Extraction Tool   Home About Research Outputs Cont│
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  HERO SECTION (Full Width)                                                   │
+│  [Video background with overlay]                                             │
+│  "eReefs Data Extraction Tool"                                                │
+│  [Get started button]                                                        │
+│                                                                              │
+├──────────────┬───────────────────────────────────────────────────────────────┤
+│              │                                                               │
+│  SIDE NAV    │  LANDING PAGE CONTENT                                         │
+│              │  (Time Series Extraction, eReefs Models, etc.)                │
+│  ┌────────┐  │                                                               │
+│  │ Home     │  │                                                               │
+│  │ Extract  │  │                                                               │
+│  │   Data   │  │                                                               │
+│  │ Downloads│  │                                                               │
+│  └────────┘  │                                                               │
+│              │                                                               │
+└──────────────┴───────────────────────────────────────────────────────────────┘
+│                                                                              │
+│  FOOTER (Full Width - eReefs blue background)                                │
+│  eReefs Collaborators                                                        │
+│  [Logos] [Description] [Links]                                                │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
 **Side Navigation:**
 * Persistent left sidebar
-* Links: Home, New Extraction, Downloads
+* Links: Home, Extract Data, Downloads
 * Downloads link shows badge with active job count
-* Collapses to icons on mobile
+* Collapses to hamburger menu at 880px width
+
+**Top Navigation:**
+* Background: eReefs dark blue (rgb(15, 82, 140))
+* Links to main eReefs website sections
+* Hamburger menu at <880px width
+
+**Landing Page Specifics:**
+* Hero section renders ABOVE side navigation (full-width)
+* Footer renders BELOW side navigation (full-width)
+* Hero height: 500px default, scales down on smaller screens (400px at 1000px, 350px at 800px, 300px at 768px)
+* Content sections use side-by-side layout with alternating text/image positions (65% media width)
 
 ### 9.2 Step 1: Sites
 

@@ -338,7 +338,7 @@ Use `srcset` for responsive images:
 **Left Side:**
 * eReefs logo: `assets/images/eReefs_logo.png`
 * Application name text: "eReefs Data Extraction Tool"
-* Logo may link to main eReefs website or serve as home button
+* Logo links to `#landing` (home page within app)
 
 **Right Side - Navigation Links:**
 
@@ -352,13 +352,19 @@ Use `srcset` for responsive images:
 
 **Note:** These links navigate away from the extraction tool to the existing eReefs website. The data extraction tool itself is conceptually part of "Outputs" but lives as its own page.
 
+**Mobile Behavior (<880px):**
+* Navigation collapses to hamburger menu (☰)
+* Menu expands as dropdown when hamburger clicked
+* Menu has eReefs dark blue background
+
 ### 3.3 Styling
 
-* Background: eReefs brand blue (`#003d5c`)
+* Background: eReefs brand blue `rgb(15, 82, 140)` (formerly `#003d5c`)
 * Logo height: ~50px
-* Application name text: White, medium size
-* Navigation links: White text, hover effects
-* Sticky header (remains visible on scroll)
+* Application name text: White, medium size (1.25rem)
+* Navigation links: White text, hover effects (brightness increase)
+* Fixed positioning (remains visible on scroll)
+* Hamburger menu: Three horizontal bars with animated transition
 
 **HTML Structure:**
 
@@ -383,6 +389,8 @@ Use `srcset` for responsive images:
 ## 4. Footer Structure
 
 ### 4.1 Layout
+
+**Note:** Footer appears only on the landing page and renders full-width below all other content.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -416,22 +424,25 @@ Use `srcset` for responsive images:
 > The eReefs research project is a collaboration between the Great Barrier Reef Foundation, Bureau of Meteorology, CSIRO, the Australian Institute of Marine Science, and Queensland Government.
 
 **Footer Links:**
-* Disclaimer
-* Privacy Policy
-* Contact Us
+* Disclaimer → `https://www.ereefs.org.au/disclaimer/`
+* Privacy Policy → `https://www.ereefs.org.au/privacy/`
+* Contact Us → `https://www.ereefs.org.au/contact/`
 
 ### 4.3 Logo Sizing
 
 * All logos scaled to consistent height (~60px)
 * Maintain aspect ratio
-* Equal spacing between logos
+* Equal spacing between logos (flexbox with gap)
 * Center-aligned
+* Images fail gracefully if missing
 
-### 4.4 Background
+### 4.4 Styling
 
-* Background color: eReefs brand blue (dark)
+* Background color: eReefs dark blue `rgb(15, 82, 140)`
 * Text color: White
-* Links: White with hover effects
+* Padding: Large spacing (2-3rem)
+* Alignment: Center for all content
+* Links: White with hover effects (brightness increase)
 
 ---
 

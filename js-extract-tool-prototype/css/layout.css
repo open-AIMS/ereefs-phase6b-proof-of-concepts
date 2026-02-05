@@ -1,0 +1,315 @@
+/**
+ * Layout Styles
+ * Page structure and grid system
+ */
+
+/* App Container */
+.app-container {
+    display: flex;
+}
+
+/* Header */
+header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-index-sticky);
+    background-color: var(--ereefs-white);
+    border-bottom: var(--border-width) var(--border-style) var(--border-color);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Side Navigation */
+nav#side-navigation {
+    width: var(--navigation-width);
+    background-color: var(--ereefs-white);
+    border-right: var(--border-width) var(--border-style) var(--border-color);
+    overflow-y: auto;
+    flex-shrink: 0;
+}
+
+/* Main Content Area */
+main#main-content {
+    flex: 1;
+    overflow-y: auto;
+    background-color: var(--ereefs-white);
+}
+
+/* Landing page specific: full width hero above navigation */
+.route-landing .landing-hero-wrapper {
+    width: 100%;
+}
+
+.route-landing main#main-content {
+    width: 100%;
+}
+
+/* Landing page footer */
+.landing-footer {
+    background-color: rgb(15, 82, 140);
+    color: white;
+    padding: var(--spacing-2xl);
+    text-align: center;
+    width: 100%;
+}
+
+.landing-footer a {
+    color: white;
+    text-decoration: underline;
+}
+
+.landing-footer a:hover {
+    color: var(--ereefs-lightest-blue);
+}
+
+/* Container for centering content */
+.container {
+    max-width: var(--max-content-width);
+    margin: 0 auto;
+    padding: var(--spacing-xl);
+}
+
+.container-fluid {
+    width: 100%;
+    padding: var(--spacing-xl);
+}
+
+/* Hero Section */
+.hero {
+    position: relative;
+    min-height: 500px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-light);
+    overflow: hidden;
+}
+
+.hero-video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 100%;
+    min-height: 100%;
+    width: auto;
+    height: auto;
+    transform: translate(-50%, -50%);
+    z-index: var(--z-index-base);
+    object-fit: cover;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: calc(var(--z-index-base) + 1);
+}
+
+.hero-content {
+    position: relative;
+    z-index: calc(var(--z-index-base) + 2);
+    text-align: center;
+    padding: var(--spacing-2xl);
+    max-width: 900px;
+}
+
+.hero-title {
+    font-size: 3rem;
+    margin-bottom: var(--spacing-lg);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.hero-subtitle {
+    font-size: 1.5rem;
+    margin-bottom: var(--spacing-xl);
+    font-weight: var(--font-weight-normal);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Section Layouts */
+.section {
+    padding: 0.9rem 0;
+}
+
+.section-header {
+    margin-bottom: var(--spacing-xl);
+}
+
+.section-title {
+    color: var(--color-primary);
+    margin-bottom: var(--spacing-sm);
+}
+
+.section-description {
+    color: var(--color-muted);
+    font-size: var(--font-size-base);
+}
+
+/* Side-by-side content sections */
+.content-row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2xl);
+   /* margin-bottom: var(--spacing-2xl); */
+}
+
+.content-row.reverse {
+    flex-direction: row-reverse;
+}
+
+.content-text {
+    flex: 1;
+}
+
+.content-media {
+    flex: 0 0 55%;
+    max-width: 55%;
+}
+
+.content-media img,
+.content-media video {
+    width: 100%;
+    height: auto;
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+/* Grid System */
+.grid {
+    display: grid;
+    gap: var(--spacing-lg);
+}
+
+.grid-2 {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.grid-3 {
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+.grid-4 {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+/* Flexbox Utilities */
+.flex {
+    display: flex;
+}
+
+.flex-column {
+    flex-direction: column;
+}
+
+.flex-center {
+    align-items: center;
+    justify-content: center;
+}
+
+.flex-between {
+    justify-content: space-between;
+}
+
+.flex-wrap {
+    flex-wrap: wrap;
+}
+
+.flex-gap {
+    gap: var(--spacing-md);
+}
+
+/* Spacing Utilities */
+.mt-0 { margin-top: 0; }
+.mt-1 { margin-top: var(--spacing-sm); }
+.mt-2 { margin-top: var(--spacing-md); }
+.mt-3 { margin-top: var(--spacing-lg); }
+.mt-4 { margin-top: var(--spacing-xl); }
+
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: var(--spacing-sm); }
+.mb-2 { margin-bottom: var(--spacing-md); }
+.mb-3 { margin-bottom: var(--spacing-lg); }
+.mb-4 { margin-bottom: var(--spacing-xl); }
+
+.pt-0 { padding-top: 0; }
+.pt-1 { padding-top: var(--spacing-sm); }
+.pt-2 { padding-top: var(--spacing-md); }
+.pt-3 { padding-top: var(--spacing-lg); }
+.pt-4 { padding-top: var(--spacing-xl); }
+
+.pb-0 { padding-bottom: 0; }
+.pb-1 { padding-bottom: var(--spacing-sm); }
+.pb-2 { padding-bottom: var(--spacing-md); }
+.pb-3 { padding-bottom: var(--spacing-lg); }
+.pb-4 { padding-bottom: var(--spacing-xl); }
+
+/* Responsive Design */
+@media (max-width: 1000px) {
+    .hero {
+        min-height: 400px;
+    }
+    
+    .hero-title {
+        font-size: 2.5rem;
+    }
+    
+    .hero-subtitle {
+        font-size: 1.75rem;
+    }
+}
+
+@media (max-width: 900px) {
+    .hero {
+        min-height: 350px;
+    }
+    
+    .hero-title {
+        font-size: 2rem;
+    }
+    
+    .hero-subtitle {
+        font-size: 1.5rem;
+    }
+    
+    .content-row,
+    .content-row.reverse {
+        flex-direction: column;
+    }
+    
+    .content-media {
+        flex: 1;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-container {
+        flex-direction: column;
+    }
+    
+    nav#side-navigation {
+        width: 100%;
+        border-right: none;
+        border-bottom: var(--border-width) var(--border-style) var(--border-color);
+    }
+    
+    .hero {
+        min-height: 300px;
+    }
+    
+    .hero-title {
+        font-size: 1.75rem;
+    }
+    
+    .hero-subtitle {
+        font-size: 1.25rem;
+    }
+    
+    .container,
+    .container-fluid {
+        padding: var(--spacing-md);
+    }
+}

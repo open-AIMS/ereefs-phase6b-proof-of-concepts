@@ -1,0 +1,127 @@
+/**
+ * Downloads Page Styles
+ * Download manager and job cards
+ */
+
+.downloads-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--spacing-xl);
+}
+
+.downloads-header {
+    margin-bottom: var(--spacing-xl);
+}
+
+.downloads-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.job-card {
+    background-color: var(--ereefs-white);
+    border: var(--border-width) var(--border-style) var(--border-color);
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: var(--spacing-lg);
+    transition: box-shadow var(--transition-fast);
+}
+
+.job-card:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.job-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-md);
+}
+
+.job-card-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-primary);
+    margin-bottom: var(--spacing-xs);
+}
+
+.job-card-meta {
+    font-size: var(--font-size-sm);
+    color: var(--color-muted);
+}
+
+.job-card-status {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.job-card-body {
+    margin-bottom: var(--spacing-md);
+}
+
+.job-card-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--spacing-md);
+    font-size: var(--font-size-sm);
+}
+
+.job-card-detail-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.job-card-detail-label {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-muted);
+    margin-bottom: var(--spacing-xs);
+}
+
+.job-card-detail-value {
+    color: var(--color-text-dark);
+}
+
+.job-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: var(--spacing-md);
+    border-top: var(--border-width) var(--border-style) var(--border-color);
+}
+
+.job-card-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+/* Empty State */
+.downloads-empty {
+    text-align: center;
+    padding: var(--spacing-2xl);
+    color: var(--color-muted);
+}
+
+.downloads-empty-icon {
+    font-size: 4rem;
+    margin-bottom: var(--spacing-lg);
+}
+
+@media (max-width: 768px) {
+    .job-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-md);
+    }
+    
+    .job-card-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--spacing-md);
+    }
+    
+    .job-card-actions {
+        flex-direction: column;
+    }
+}
