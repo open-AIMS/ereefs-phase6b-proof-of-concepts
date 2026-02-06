@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Dimensional OpenDAP Tests</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #003d5c;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .test-result.pass {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+        .test-result.fail {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+        .test-summary {
+            font-size: 1.2em;
+            font-weight: bold;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .test-summary.pass {
+            background: #d4edda;
+            color: #155724;
+        }
+        .test-summary.fail {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .error-details {
+            background: #fff3cd;
+            padding: 10px;
+            margin-top: 5px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Multi-Dimensional OpenDAP Parsing Tests</h1>
+    
+    <div class="test-section">
+        <p>These tests validate that the OpenDAP parser can handle all use cases needed for Stage 5 data extraction:</p>
+        <ul>
+            <li>Multiple variables (temp, salt, etc.)</li>
+            <li>Multiple time steps</li>
+            <li>Multiple depths</li>
+            <li>Spatial clusters (bounding boxes)</li>
+            <li>4D data reconstruction</li>
+            <li>Transformation to chunk storage format</li>
+        </ul>
+        <button onclick="runTests()">Run All Tests</button>
+    </div>
+    
+    <div id="results"></div>
+    
+    <script type="module">
+        import { parseASCIIResponse, reconstructMultiDimensionalArray, transformToChunkData } from './js/services/opendap.js';
+        
+        let passed = 0;
+        let failed = 0;
+        const results = [];
+        
+        function assert(condition, message) {
+            if (!condition) {
+                throw new Error(message || 'Assertion failed');
+            }
+        }
+        
+        function assertEqual(actual, expected, message) {
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+                throw new Error(message || `Expected ${JSON.stringify(expected)} but got ${JSON.stringify(actual)}`);
+            }
+        }
+        
+        function runTest(name, testFn) {
+            try {
+                testFn();
+                passed++;
+                results.push({ name, passed: true });
+            } catch (error) {
+                failed++;
+                results.push({ name, passed: false, error: error.message });
+            }
+        }
+        
+        window.runTests = async function() {
+            passed = 0;
+            failed = 0;
+            results.length = 0;
+            
+            document.getElementById('results').innerHTML = '<p>Running tests...</p>';
+            
+            // Use Case 1: Single site, single variable, time series
+            runTest('Use Case 1: Single site, single variable, time series', () => {
+                const mockResponse = `Dataset {
+  Grid {
+    Array:
+      Float32 temp[time = 24][k = 1][j = 1][i = 1];
+  } temp;
+} model.nc;
+---------------------------------------------
+temp.temp[24][1][1][1]
+[0][0][0], 25.432
+[1][0][0], 25.401
+[2][0][0], 25.389
+[3][0][0], 25.356
+[4][0][0], 25.323
+[23][0][0], 25.100`;
+                
+                const parsed = parseASCIIResponse(mockResponse, {});
+                assert(parsed.temp, 'temp should be defined');
+                assertEqual(parsed.temp.dimensions, [24, 1, 1, 1], 'dimensions should be [24,1,1,1]');
+                
+                const tempData = reconstructMultiDimensionalArray(parsed.temp);
+                assert(tempData[0][0][0][0] === 25.432, 'first value should be 25.432');
+                assert(tempData[23][0][0][0] === 25.100, 'last value should be 25.100');
+            });
+            
+            // Use Case 2: Multiple depths
+            runTest('Use Case 2: Single site, multiple depths', () => {
+                const mockResponse = `Dataset {
+  Grid {
+    Array:
+      Float32 temp[time = 6][k = 2][j = 1][i = 1];
+  } temp;
+} model.nc;
+---------------------------------------------
+temp.temp[6][2][1][1]
+[0][0][0], 25.43
+[0][1][0], 24.12
+[1][0][0], 25.41
+[1][1][0], 24.10
+[2][0][0], 25.39
+[2][1][0], 24.08
+[3][0][0], 25.37
+[3][1][0], 24.06
+[4][0][0], 25.35
+[4][1][0], 24.04
+[5][0][0], 25.33
+[5][1][0], 24.02`;
+                
+                const parsed = parseASCIIResponse(mockResponse, {});
+                assertEqual(parsed.temp.dimensions, [6, 2, 1, 1], 'dimensions should be [6,2,1,1]');
+                
+                const tempData = reconstructMultiDimensionalArray(parsed.temp);
+                assert(tempData[0][0][0][0] === 25.43, 'time=0, depth=0 should be 25.43');
+                assert(tempData[0][1][0][0] === 24.12, 'time=0, depth=1 should be 24.12');
+                assert(tempData[5][0][0][0] === 25.33, 'time=5, depth=0 should be 25.33');
+                assert(tempData[5][1][0][0] === 24.02, 'time=5, depth=1 should be 24.02');
+            });
+            
+            // Use Case 3: Spatial cluster
+            runTest('Use Case 3: Spatial cluster with bounding box', () => {
+                const mockResponse = `Dataset {
+  Grid {
+    Array:
+      Float32 temp[time = 3][k = 1][j = 2][i = 3];
+  } temp;
+} model.nc;
+---------------------------------------------
+temp.temp[3][1][2][3]
+[0][0][0], 25.1, 25.2, 25.3
+[0][0][1], 25.4, 25.5, 25.6
+[1][0][0], 24.8, 24.9, 25.0
+[1][0][1], 25.1, 25.2, 25.3
+[2][0][0], 24.5, 24.6, 24.7
+[2][0][1], 24.8, 24.9, 25.0`;
+                
+                const parsed = parseASCIIResponse(mockResponse, {});
+                assertEqual(parsed.temp.dimensions, [3, 1, 2, 3], 'dimensions should be [3,1,2,3]');
+                
+                const tempData = reconstructMultiDimensionalArray(parsed.temp);
+                assert(tempData[0][0][0][0] === 25.1, 'corner should be 25.1');
+                assert(tempData[0][0][0][2] === 25.3, 'corner should be 25.3');
+                assert(tempData[2][0][1][2] === 25.0, 'corner should be 25.0');
+            });
+            
+            // Use Case 4: Multiple variables
+            runTest('Use Case 4: Multiple variables in single response', () => {
+                const mockResponse = `Dataset {
+  Grid {
+    Array:
+      Float32 temp[time = 3][k = 1][j = 1][i = 1];
+  } temp;
+  Grid {
+    Array:
+      Float32 salt[time = 3][k = 1][j = 1][i = 1];
+  } salt;
+} model.nc;
+---------------------------------------------
+temp.temp[3][1][1][1]
+[0][0][0], 25.4
+[1][0][0], 25.3
+[2][0][0], 25.2
+salt.salt[3][1][1][1]
+[0][0][0], 35.1
+[1][0][0], 35.2
+[2][0][0], 35.3`;
+                
+                const parsed = parseASCIIResponse(mockResponse, {});
+                assert(parsed.temp, 'temp should be defined');
+                assert(parsed.salt, 'salt should be defined');
+                
+                const tempData = reconstructMultiDimensionalArray(parsed.temp);
+                const saltData = reconstructMultiDimensionalArray(parsed.salt);
+                
+                assert(tempData[0][0][0][0] === 25.4, 'temp first value');
+                assert(saltData[0][0][0][0] === 35.1, 'salt first value');
+            });
+            
+            // Use Case 5: Full complexity
+            runTest('Use Case 5: Full complexity scenario', () => {
+                const mockResponse = `Dataset {
+  Grid {
+    Array:
+      Float32 temp[time = 2][k = 2][j = 2][i = 2];
+  } temp;
+  Grid {
+    Array:
+      Float32 salt[time = 2][k = 2][j = 2][i = 2];
+  } salt;
+} model.nc;
+---------------------------------------------
+temp.temp[2][2][2][2]
+[0][0][0], 25.1, 25.2
+[0][0][1], 25.3, 25.4
+[0][1][0], 24.1, 24.2
+[0][1][1], 24.3, 24.4
+[1][0][0], 25.5, 25.6
+[1][0][1], 25.7, 25.8
+[1][1][0], 24.5, 24.6
+[1][1][1], 24.7, 24.8
+salt.salt[2][2][2][2]
+[0][0][0], 35.1, 35.2
+[0][0][1], 35.3, 35.4
+[0][1][0], 34.1, 34.2
+[0][1][1], 34.3, 34.4
+[1][0][0], 35.5, 35.6
+[1][0][1], 35.7, 35.8
+[1][1][0], 34.5, 34.6
+[1][1][1], 34.7, 34.8`;
+                
+                const parsed = parseASCIIResponse(mockResponse, {});
+                const tempData = reconstructMultiDimensionalArray(parsed.temp);
+                const saltData = reconstructMultiDimensionalArray(parsed.salt);
+                
+                assert(tempData[0][0][0][0] === 25.1, 'temp corner');
+                assert(tempData[1][1][1][1] === 24.8, 'temp opposite corner');
+                assert(saltData[0][0][0][0] === 35.1, 'salt corner');
+                assert(saltData[1][1][1][1] === 34.8, 'salt opposite corner');
+            });
+            
+            // Use Case 6: NaN handling
+            runTest('Use Case 6: NaN value handling', () => {
+                const mockResponse = `Dataset {
+  Grid {
+    Array:
+      Float32 temp[time = 3][k = 1][j = 1][i = 2];
+  } temp;
+} model.nc;
+---------------------------------------------
+temp.temp[3][1][1][2]
+[0][0][0], 25.4, NaN
+[1][0][0], NaN, 25.2
+[2][0][0], -99.0, 25.1`;
+                
+                const parsed = parseASCIIResponse(mockResponse, {});
+                const tempData = reconstructMultiDimensionalArray(parsed.temp);
+                
+                assert(tempData[0][0][0][0] === 25.4, 'valid value');
+                assert(isNaN(tempData[0][0][0][1]), 'NaN should be NaN');
+                assert(isNaN(tempData[1][0][0][0]), 'NaN should be NaN');
+                assert(isNaN(tempData[2][0][0][0]), '-99.0 should be NaN');
+            });
+            
+            // Use Case 7: Transformation to chunk storage format
+            runTest('Use Case 7: Transform to chunk storage format', () => {
+                const mockResponse = `Dataset {
+  Grid {
+    Array:
+      Float32 temp[time = 3][k = 2][j = 1][i = 2];
+  } temp;
+} model.nc;
+---------------------------------------------
+temp.temp[3][2][1][2]
+[0][0][0], 25.43, 25.56
+[0][1][0], 24.12, 24.23
+[1][0][0], 25.40, 25.54
+[1][1][0], 24.09, 24.21
+[2][0][0], 25.38, 25.51
+[2][1][0], 24.07, 24.19`;
+                
+                const parsed = parseASCIIResponse(mockResponse, {});
+                
+                const sites = [
+                    { name: 'Site 1', i: 0, j: 0 },
+                    { name: 'Site 2', i: 1, j: 0 }
+                ];
+                const depthKeys = ['-9.0', '-13.0'];
+                const timestamps = ['2020-01-01T00:00:00', '2020-01-01T01:00:00', '2020-01-01T02:00:00'];
+                
+                const chunkData = transformToChunkData(parsed, sites, depthKeys, timestamps);
+                
+                assertEqual(chunkData.temp['-9.0']['Site 1'], [25.43, 25.40, 25.38], 'Site 1 depth 1 time series');
+                assertEqual(chunkData.temp['-9.0']['Site 2'], [25.56, 25.54, 25.51], 'Site 2 depth 1 time series');
+                assertEqual(chunkData.temp['-13.0']['Site 1'], [24.12, 24.09, 24.07], 'Site 1 depth 2 time series');
+                assertEqual(chunkData.temp['-13.0']['Site 2'], [24.23, 24.21, 24.19], 'Site 2 depth 2 time series');
+            });
+            
+            // Display results
+            let html = '<div class="test-section"><h2>Test Results</h2>';
+            
+            for (const result of results) {
+                if (result.passed) {
+                    html += `<div class="test-result pass">✓ ${result.name}</div>`;
+                } else {
+                    html += `<div class="test-result fail">✗ ${result.name}<div class="error-details">${result.error}</div></div>`;
+                }
+            }
+            
+            html += '</div>';
+            
+            if (failed === 0) {
+                html += `<div class="test-summary pass">All ${passed} tests passed! ✓</div>`;
+            } else {
+                html += `<div class="test-summary fail">${failed} of ${passed + failed} tests failed</div>`;
+            }
+            
+            document.getElementById('results').innerHTML = html;
+        };
+    </script>
+</body>
+</html>
