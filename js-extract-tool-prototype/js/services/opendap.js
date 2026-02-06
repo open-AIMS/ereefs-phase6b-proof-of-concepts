@@ -17,8 +17,11 @@
  *    [0], -8.074, -8.107, -8.139, ...     // Row 0, columns 0-599
  *    [1], -8.075, -8.108, -8.140, ...     // Row 1, columns 0-599
  * 
- * 2. 4D Data (temp[24][2][3][4]):
- *    temp.temp[24][2][3][4]
+ * 2. 4D Data - two formats seen in practice:
+ *    Format A (Grid structure): temp.temp[24][2][3][4]
+ *    Format B (Simple array):   temp[3][1][3][3]
+ *    
+ *    Data lines are the same for both:
  *    [0][0][0], 25.43, 25.40, 25.38, 25.35    // time=0, depth=0, j=0, i=0-3
  *    [0][0][1], 25.56, 25.52, 25.49, 25.46    // time=0, depth=0, j=1, i=0-3
  *    [0][0][2], 25.67, 25.63, 25.60, 25.57    // time=0, depth=0, j=2, i=0-3
@@ -235,9 +238,10 @@ function parseDataSection(dataSection, params) {
         if (!trimmed) continue;
         
         // Check if this is a variable declaration line
-        // Format: varname.varname[dim1][dim2]...
-        // Example: temp.temp[24][1][1][1]
-        const varMatch = trimmed.match(/^(\w+)\.\w+\[([\d\[\]]+)\]$/);
+        // Format 1: varname.varname[dim1][dim2]... (Grid structure)
+        // Format 2: varname[dim1][dim2]... (Simple array)
+        // Example: temp.temp[24][1][1][1] or temp[3][1][3][3]
+        const varMatch = trimmed.match(/^(\w+)(?:\.\w+)?\[([\d\[\]]+)\]$/);
         if (varMatch) {
             // Save previous variable if exists
             if (currentVariable) {
@@ -271,12 +275,16 @@ function parseDataSection(dataSection, params) {
             // Parse values
             const values = valuesStr.split(',').map(v => {
                 const val = v.trim();
-                // Handle NaN values
+                // Handle NaN values and fill values
                 if (val === 'NaN' || val === '-99.0' || val === '') {
                     return NaN;
                 }
                 const parsed = parseFloat(val);
-                return isNaN(parsed) ? NaN : parsed;
+                // Handle large fill values like 1.0E35 (THREDDS fill value)
+                if (isNaN(parsed) || Math.abs(parsed) > 1.0e30) {
+                    return NaN;
+                }
+                return parsed;
             });
             
             // Store with indices preserved for proper reconstruction

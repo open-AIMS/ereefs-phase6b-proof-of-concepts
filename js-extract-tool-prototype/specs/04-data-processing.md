@@ -809,9 +809,19 @@ Dataset {
 } model.nc;
 
 ---------------------------------------------
-temp.temp[24][1][1][1]
+temp[24][1][1][1]
 [0][0][0], 25.432, 25.401, 25.389, ...
 ```
+
+**Fill Values:**
+
+THREDDS uses multiple representations for missing/invalid data:
+- `NaN` - explicit not-a-number
+- `-99.0` - land/dry cell marker in some contexts
+- `1.0E35` (or similar large values >1.0e30) - THREDDS fill value
+- Empty string
+
+All of these should be converted to JavaScript `NaN` during parsing.
 
 **Important:** N-dimensional arrays are represented with **N-1 bracket indices** per line. The last dimension is comma-separated values. For example:
 - 2D array `[j][i]`: Line format is `[j], value1, value2, ...` (1 index + values)

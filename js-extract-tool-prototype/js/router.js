@@ -37,7 +37,17 @@ class Router {
      */
     handleRouteChange() {
         // Get the hash without the '#' symbol
-        const hash = window.location.hash.slice(1) || 'landing';
+        let hash = window.location.hash.slice(1) || 'landing';
+        
+        // Remove leading slash if present (handle both #/path and #path formats)
+        if (hash.startsWith('/')) {
+            hash = hash.slice(1);
+        }
+        
+        // Default to landing if empty
+        if (!hash) {
+            hash = 'landing';
+        }
         
         // Update body class for route-specific styling
         document.body.className = `route-${hash}`;

@@ -52,6 +52,7 @@ export async function createJob(jobData) {
         // Chunking info
         spatialClusters: jobData.spatialClusters || [],
         totalChunks: jobData.totalChunks || 0,
+        chunks: jobData.chunks || [],
         
         // State
         status: JOB_STATUS.PENDING,

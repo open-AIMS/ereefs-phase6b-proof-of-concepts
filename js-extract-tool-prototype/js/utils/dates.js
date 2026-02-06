@@ -28,15 +28,16 @@ export function toBrisbaneTime(dateStr) {
 /**
  * Calculate time index for OpenDAP request
  * @param {string} dateStr - Date string in ISO format (e.g., "2020-01-15")
- * @param {Object} modelTimeConfig - Model time configuration from config
+ * @param {string} timeUnits - Time units string (e.g., "hours since 1990-01-01 00:00:00")
+ * @param {string} resolution - Temporal resolution ('hourly' or 'daily')
  * @returns {number} Time index for OpenDAP request
  */
-export function dateToTimeIndex(dateStr, modelTimeConfig) {
+export function calculateTimeIndex(dateStr, timeUnits, resolution = 'hourly') {
     // Parse the base date from time units (e.g., "hours since 1990-01-01 00:00:00")
-    const unitsMatch = modelTimeConfig.units.match(/(\w+)\s+since\s+(.+)/);
+    const unitsMatch = timeUnits.match(/(\w+)\s+since\s+(.+)/);
     
     if (!unitsMatch) {
-        throw new Error(`Invalid time units format: ${modelTimeConfig.units}`);
+        throw new Error(`Invalid time units format: ${timeUnits}`);
     }
     
     const [, unit, baseDateStr] = unitsMatch;
@@ -59,6 +60,16 @@ export function dateToTimeIndex(dateStr, modelTimeConfig) {
         default:
             throw new Error(`Unsupported time unit: ${unit}`);
     }
+}
+
+/**
+ * Calculate time index for OpenDAP request (legacy, calls calculateTimeIndex)
+ * @param {string} dateStr - Date string in ISO format (e.g., "2020-01-15")
+ * @param {Object} modelTimeConfig - Model time configuration from config
+ * @returns {number} Time index for OpenDAP request
+ */
+export function dateToTimeIndex(dateStr, modelTimeConfig) {
+    return calculateTimeIndex(dateStr, modelTimeConfig.units, modelTimeConfig.resolution);
 }
 
 /**

@@ -205,22 +205,22 @@ export function Wizard(container) {
             const wizardData = getState().wizard;
             const validation = wizardData.validation;
             
-            // Import jobs store
+            // Import necessary modules
             const { createJob } = await import('../../storage/jobs-store.js');
+            const { createChunkingPlan } = await import('../../services/chunk-manager.js');
+            const { startDownload } = await import('../../services/download-manager.js');
             
             // Use validated sites with grid cell data from Step 4 validation
             const sitesWithCellData = validation?.results || wizardData.sites;
             
-            // Create job
-            const job = await createJob({
-                title: `${wizardData.model.name} - ${wizardData.variables.map(v => v.name).join(', ')}`,
-                modelId: wizardData.model.id,
-                variables: wizardData.variables.map(v => v.id),
-                depths: wizardData.depths,
+            // Prepare job configuration for chunking plan
+            const jobConfig = {
                 sites: sitesWithCellData.map(s => ({
                     name: s.name,
                     lat: s.lat,
                     lon: s.lon,
+                    i: s.cell?.i || 0,
+                    j: s.cell?.j || 0,
                     status: s.status,
                     cell: s.cell,
                     nearestCells: s.nearestCells,
@@ -229,13 +229,41 @@ export function Wizard(container) {
                     botz: s.botz,
                     depthWarnings: s.depthWarnings
                 })),
+                variables: wizardData.variables.map(v => v.id),
+                depths: wizardData.depths,
                 startDate: wizardData.dateRange.start,
                 endDate: wizardData.dateRange.end,
                 interpolation: wizardData.interpolation,
-                extrapolation: wizardData.extrapolation
+                extrapolation: wizardData.extrapolation,
+                temporalResolution: wizardData.model.time?.resolution || 'hourly'
+            };
+            
+            // Create chunking plan
+            const chunkingPlan = createChunkingPlan(jobConfig, wizardData.model);
+            
+            // Create job with chunking plan
+            const job = await createJob({
+                title: `${wizardData.model.name} - ${wizardData.variables.map(v => v.name).join(', ')}`,
+                modelId: wizardData.model.id,
+                variables: jobConfig.variables,
+                depths: jobConfig.depths,
+                sites: jobConfig.sites,
+                startDate: jobConfig.startDate,
+                endDate: jobConfig.endDate,
+                temporalResolution: jobConfig.temporalResolution,
+                interpolation: jobConfig.interpolation,
+                extrapolation: jobConfig.extrapolation,
+                spatialClusters: chunkingPlan.spatialClusters,
+                totalChunks: chunkingPlan.totalChunks,
+                chunks: chunkingPlan.chunks
             });
             
-            console.log('Job created:', job.jobId);
+            console.log('Job created:', job.jobId, 'with', chunkingPlan.totalChunks, 'chunks');
+            
+            // Start download in background
+            startDownload(job.jobId, wizardData.model).catch(error => {
+                console.error('Download failed:', error);
+            });
             
             // Reset wizard
             setState('wizard', {

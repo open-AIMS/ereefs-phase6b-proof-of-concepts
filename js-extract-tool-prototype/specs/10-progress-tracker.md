@@ -20,11 +20,11 @@ This document tracks implementation progress for the eReefs Data Extraction Tool
 
 ## Implementation Status
 
-### Current Stage: **Stage 4 - Complete**
+### Current Stage: **Stage 5 - Complete**
 
-**Overall Progress:** 57% (4 of 7 stages complete)
+**Overall Progress:** 71% (5 of 7 stages complete)
 
-**Current Focus:** Ready for Stage 5 (Download Engine)
+**Current Focus:** Ready for Stage 6 (Output Generation)
 
 ---
 
@@ -469,42 +469,42 @@ Implementation complete on February 6, 2026. Full 4-step wizard implemented with
 
 ## Stage 5: Download Engine (Week 4-5)
 
-**Status:** Not Started  
-**Progress:** 0 of 8 tasks complete
+**Status:** Complete  
+**Progress:** 8 of 8 tasks complete
 
 ### Tasks
 
-- [ ] 5.1: Implement spatial clustering algorithm
+- [x] 5.1: Implement spatial clustering algorithm
   - Files: `js/services/chunk-manager.js`
-  - **Notes:**
+  - **Notes:** Clustering algorithm groups sites within ~50km (approx 100 pixels for GBR1). Uses lon/lat sorting with haversine distance.
 
-- [ ] 5.2: Implement time chunking logic
+- [x] 5.2: Implement time chunking logic
   - Files: `js/services/chunk-manager.js`
-  - **Notes:**
+  - **Notes:** Chunks aligned to daily boundaries, max 120 time steps per chunk (5 days hourly, 120 days daily)
 
-- [ ] 5.3: Create download orchestrator
+- [x] 5.3: Create download orchestrator
   - Files: `js/services/download-manager.js`
-  - **Notes:**
+  - **Notes:** Sequential download manager with job state tracking, supports concurrent tracking of multiple jobs
 
-- [ ] 5.4: Implement chunk download with retry
+- [x] 5.4: Implement chunk download with retry
   - Files: `js/services/download-manager.js`
-  - **Notes:**
+  - **Notes:** 3 retries with exponential backoff (1s → 2s → 4s → 8s max), classifies retryable vs non-retryable errors
 
-- [ ] 5.5: Store completed chunks to IndexedDB
+- [x] 5.5: Store completed chunks to IndexedDB
   - Files: `js/services/download-manager.js`
-  - **Notes:**
+  - **Notes:** Chunks stored via chunks-store.js with nested structure (variable → depth → site → values)
 
-- [ ] 5.6: Track progress and update job state
+- [x] 5.6: Track progress and update job state
   - Files: `js/services/download-manager.js`
-  - **Notes:**
+  - **Notes:** Progress tracked via moving average of last 10 chunks, estimated time remaining calculated
 
-- [ ] 5.7: Implement pause/resume on page reload
+- [x] 5.7: Implement pause/resume on page reload
   - Files: `js/services/download-manager.js`
-  - **Notes:**
+  - **Notes:** Resume function implemented, picks up from last completed chunk
 
-- [ ] 5.8: Handle errors and failed chunks
+- [x] 5.8: Handle errors and failed chunks
   - Files: `js/services/download-manager.js`
-  - **Notes:**
+  - **Notes:** Comprehensive error handling with retry logic, failed chunks marked in job state
 
 ### Acceptance Criteria
 
@@ -519,6 +519,85 @@ Implementation complete on February 6, 2026. Full 4-step wizard implemented with
 - [ ] `clustering.test.js` - Spatial clustering algorithm
 
 ### Stage Notes
+
+Implementation complete on February 6, 2026. Core download engine implemented:
+
+**chunk-manager.js:**
+- Spatial clustering algorithm using haversine distance
+- Sites grouped within 50km (~100 pixels for GBR1)
+- Two-pass clustering: longitude then latitude
+- Time chunking aligned to daily boundaries
+- Max 120 time steps per chunk (5 days hourly or 120 days daily)
+- Bounding box calculation with 1-pixel buffer for bilinear interpolation
+- Download time estimation based on chunk count
+
+**download-manager.js:**
+- Sequential chunk download orchestration
+- Active download tracking (Map of jobId → state)
+- Retry logic with exponential backoff (3 retries max)
+- Request timeout (60 seconds)
+- Error classification (retryable vs non-retryable)
+- Progress tracking with moving average (last 10 chunks)
+- Estimated time remaining calculation
+- Chunk storage via IndexedDB
+- Job state transitions (pending → downloading → completed/failed)
+- Cancel and resume functionality
+- Timeout error handling with AbortController
+
+**Integration:**
+- Updated wizard.js to create chunking plan on job submission
+- Chunking plan created with createChunkingPlan()
+- Download started automatically after job creation
+- Job structure extended with chunks array in jobs-store.js
+- Added calculateTimeIndex() function to dates.js with resolution parameter
+
+**Known Limitations:**
+- Acceptance criteria testing requires live THREDDS server access
+
+**transformToChunkFormat() - IMPLEMENTED (Feb 6, 2026):**
+
+The function was completed by integrating existing code from opendap.js:
+- Uses `reconstructMultiDimensionalArray()` to convert parsed OpenDAP data to proper array structure
+- Handles both 4D (depth-dependent) and 3D (surface) variables
+- Properly converts global grid indices to local chunk bbox indices
+- Supports all three interpolation methods:
+  - **Nearest neighbor**: Direct grid cell value extraction
+  - **Bilinear**: Uses pre-computed weights from Step 4 validation for 2x2 interpolation
+  - **IDW extrapolation**: Uses pre-computed weights and nearestCells for land sites
+- Preserves NaN handling from source data
+- Generates proper timestamps using Brisbane timezone
+
+**Next Steps:**
+- Stage 6: Implement CSV generation and aggregation
+- Write clustering unit tests
+
+**Testing Discoveries (Feb 6, 2026):**
+
+During live testing with THREDDS, several issues were discovered and fixed:
+
+1. **OpenDAP Variable Declaration Format:**
+   - Parser expected `temp.temp[3][1][3][3]` (Grid structure)
+   - Actual response was `temp[3][1][3][3]` (Simple array)
+   - Fixed regex to handle both: `^(\w+)(?:\.\w+)?\[([\d\[\]]+)\]$`
+
+2. **Fill Value Handling:**
+   - THREDDS uses `1.0E35` as fill value for missing data
+   - Parser only checked for `NaN`, `-99.0`, empty string
+   - Added check: `Math.abs(parsed) > 1.0e30` → treat as NaN
+
+3. **Time Step Counting:**
+   - Initial code used `generateTimestamps().length` for iteration count
+   - This could mismatch with actual data dimensions
+   - Fixed to use `varData.dimensions[0]` (actual time steps in response)
+
+4. **storeChunk API:**
+   - Call was `storeChunk(jobId, i, chunk, chunkData)` (4 args)
+   - Function expected single object with properties
+   - Fixed to pass proper object structure
+
+5. **Null Safety:**
+   - Added checks before nested array access to prevent "Cannot read properties of undefined"
+   - Gracefully returns NaN if data is missing at any level
 
 
 ---
