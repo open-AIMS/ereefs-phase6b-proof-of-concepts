@@ -129,6 +129,21 @@
         <div id="grid-result" class="result"></div>
     </div>
 
+    <div class="test-section">
+        <h2>7. Depth-Aware Site Classification (⚠️ Requires THREDDS Access)</h2>
+        <p style="color: #666; font-size: 14px;">
+            <strong>Purpose:</strong> Test that site classification correctly validates requested depths against seafloor depth (botz).
+            Tests scenarios where sites are at various depths relative to the seafloor.
+        </p>
+        <div class="test-controls">
+            <button onclick="testDepthValidation()">Test Depth Validation</button>
+            <button onclick="testShallowSite()">Test Shallow Reef Site</button>
+            <button onclick="testDeepSite()">Test Deep Ocean Site</button>
+            <button onclick="testInvalidDepths()">Test Below-Seafloor Depths</button>
+        </div>
+        <div id="depth-result" class="result"></div>
+    </div>
+
     <script type="module">
         import { loadConfiguration, getModelConfig, getActiveModels } from './js/services/config-loader.js';
         import { dateToTimeIndex, formatDateISO, daysBetween, addDays, toBrisbaneTime } from './js/utils/dates.js';
@@ -407,6 +422,217 @@ Out of Range,-95.0,147.48`;
                         `  Distance: ${s.distanceKm ? s.distanceKm.toFixed(2) + ' km' : 'N/A'}\n`
                     ).join('\n');
                 console.log('Validated sites:', validated);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}\n\n` +
+                    `This is expected if CORS is blocking THREDDS access.`;
+                console.error(error);
+            }
+        };
+
+        // ========== Depth-Aware Tests ==========
+
+        window.testDepthValidation = async function() {
+            const resultDiv = document.getElementById('depth-result');
+            try {
+                resultDiv.textContent = '⏳ Testing depth validation... (this may take 10-15 seconds)';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                
+                // Davies Reef - shallow reef site (botz ~ 16-20m)
+                const daviesReef = {name: 'Davies Reef', lat: -18.82, lon: 147.63};
+                
+                // Test with various depth scenarios
+                const scenarios = [
+                    {
+                        depths: [-0.5, -2.35, -5.35],
+                        label: 'Shallow depths (all valid)'
+                    },
+                    {
+                        depths: [-0.5, -9.0, -13.0],
+                        label: 'Medium depths (some may be invalid)'
+                    },
+                    {
+                        depths: [-50.0, -100.0, -200.0],
+                        label: 'Deep depths (all invalid for shallow reef)'
+                    }
+                ];
+                
+                let results = '✓ Depth Validation Results:\n\n';
+                
+                for (const scenario of scenarios) {
+                    const validated = await validateSites([daviesReef], model, scenario.depths);
+                    const site = validated[0];
+                    
+                    results += `Scenario: ${scenario.label}\n`;
+                    results += `Requested depths: ${scenario.depths.join(', ')}m\n`;
+                    results += `Seafloor depth (botz): ${site.botz ? site.botz.toFixed(2) + 'm' : 'N/A'}\n`;
+                    
+                    if (site.depthWarnings && site.depthWarnings.length > 0) {
+                        results += `⚠ Depth warnings:\n`;
+                        site.depthWarnings.forEach(w => results += `  - ${w}\n`);
+                    } else {
+                        results += `✓ All depths valid for this site\n`;
+                    }
+                    results += '\n';
+                }
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = results;
+                console.log('Depth validation complete');
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}\n\n` +
+                    `This is expected if CORS is blocking THREDDS access.`;
+                console.error(error);
+            }
+        };
+
+        window.testShallowSite = async function() {
+            const resultDiv = document.getElementById('depth-result');
+            try {
+                resultDiv.textContent = '⏳ Testing shallow reef site... (this may take 10-15 seconds)';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                
+                // Davies Reef - shallow reef (expected botz ~ 16-20m)
+                const shallowSite = {name: 'Davies Reef (Shallow)', lat: -18.82, lon: 147.63};
+                
+                // Test depths that should work
+                const validDepths = [-0.5, -2.35, -5.35, -9.0];
+                // Test depths that exceed seafloor
+                const invalidDepths = [-25.0, -50.0, -100.0, -200.0];
+                
+                const validResult = await validateSites([shallowSite], model, validDepths);
+                const invalidResult = await validateSites([shallowSite], model, invalidDepths);
+                
+                const validSite = validResult[0];
+                const invalidSite = invalidResult[0];
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Shallow Reef Site Test:\n\n` +
+                    `Site: ${shallowSite.name}\n` +
+                    `Location: ${shallowSite.lat}, ${shallowSite.lon}\n` +
+                    `Classification: ${validSite.type}\n` +
+                    `Seafloor depth (botz): ${validSite.botz ? validSite.botz.toFixed(2) + 'm' : 'N/A'}\n\n` +
+                    `Test 1: Valid depths (${validDepths.join(', ')}m)\n` +
+                    `${validSite.depthWarnings && validSite.depthWarnings.length > 0 ? 
+                        '⚠ Warnings:\n' + validSite.depthWarnings.map(w => '  - ' + w).join('\n') :
+                        '✓ All depths valid'}\n\n` +
+                    `Test 2: Invalid depths (${invalidDepths.join(', ')}m)\n` +
+                    `${invalidSite.depthWarnings && invalidSite.depthWarnings.length > 0 ? 
+                        '⚠ Warnings (expected):\n' + invalidSite.depthWarnings.map(w => '  - ' + w).join('\n') :
+                        '✗ Expected warnings but got none'}`;
+                
+                console.log('Shallow site test:', { validSite, invalidSite });
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}\n\n` +
+                    `This is expected if CORS is blocking THREDDS access.`;
+                console.error(error);
+            }
+        };
+
+        window.testDeepSite = async function() {
+            const resultDiv = document.getElementById('depth-result');
+            try {
+                resultDiv.textContent = '⏳ Testing deep ocean site... (this may take 10-15 seconds)';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                
+                // Site in deeper water (adjust coordinates if needed based on actual grid)
+                const deepSite = {name: 'Deep Water Site', lat: -18.5, lon: 147.0};
+                
+                // Test various depth levels
+                const surfaceDepths = [-0.5, -2.35];
+                const midDepths = [-18.0, -49.0, -103.0];
+                const deepDepths = [-200.0, -500.0, -1000.0];
+                
+                const surfaceResult = await validateSites([deepSite], model, surfaceDepths);
+                const midResult = await validateSites([deepSite], model, midDepths);
+                const deepResult = await validateSites([deepSite], model, deepDepths);
+                
+                const site = surfaceResult[0];
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Deep Ocean Site Test:\n\n` +
+                    `Site: ${deepSite.name}\n` +
+                    `Location: ${deepSite.lat}, ${deepSite.lon}\n` +
+                    `Classification: ${site.type}\n` +
+                    `Seafloor depth (botz): ${site.botz ? site.botz.toFixed(2) + 'm' : 'N/A'}\n\n` +
+                    `Test 1: Surface depths (${surfaceDepths.join(', ')}m)\n` +
+                    `${surfaceResult[0].depthWarnings?.length > 0 ? 
+                        '⚠ ' + surfaceResult[0].depthWarnings.join('\n  ') :
+                        '✓ Valid'}\n\n` +
+                    `Test 2: Mid depths (${midDepths.join(', ')}m)\n` +
+                    `${midResult[0].depthWarnings?.length > 0 ? 
+                        '⚠ ' + midResult[0].depthWarnings.join('\n  ') :
+                        '✓ Valid'}\n\n` +
+                    `Test 3: Deep depths (${deepDepths.join(', ')}m)\n` +
+                    `${deepResult[0].depthWarnings?.length > 0 ? 
+                        '⚠ ' + deepResult[0].depthWarnings.join('\n  ') :
+                        '✓ Valid'}`;
+                
+                console.log('Deep site test:', { surfaceResult, midResult, deepResult });
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}\n\n` +
+                    `This is expected if CORS is blocking THREDDS access.`;
+                console.error(error);
+            }
+        };
+
+        window.testInvalidDepths = async function() {
+            const resultDiv = document.getElementById('depth-result');
+            try {
+                resultDiv.textContent = '⏳ Testing below-seafloor depths... (this may take 10-15 seconds)';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                
+                // Test multiple sites with depths that are definitely too deep
+                const testCases = [
+                    {
+                        site: {name: 'Davies Reef', lat: -18.82, lon: 147.63},
+                        depths: [-200.0],
+                        expectedBotz: 20, // Approximate
+                        reason: 'Shallow reef - 200m exceeds seafloor'
+                    },
+                    {
+                        site: {name: 'Mid-depth Site', lat: -18.5, lon: 147.3},
+                        depths: [-500.0, -1000.0],
+                        expectedBotz: 100, // Approximate
+                        reason: 'Mid-depth site - very deep requests'
+                    }
+                ];
+                
+                let results = '✓ Below-Seafloor Depth Tests:\n\n';
+                results += 'Testing that the system correctly identifies depths that exceed seafloor:\n\n';
+                
+                for (const testCase of testCases) {
+                    const validated = await validateSites([testCase.site], model, testCase.depths);
+                    const site = validated[0];
+                    
+                    results += `Test: ${testCase.site.name}\n`;
+                    results += `Location: ${testCase.site.lat}, ${testCase.site.lon}\n`;
+                    results += `Requested depths: ${testCase.depths.join(', ')}m\n`;
+                    results += `Actual seafloor (botz): ${site.botz ? site.botz.toFixed(2) + 'm' : 'N/A'}\n`;
+                    results += `Expected botz: ~${testCase.expectedBotz}m\n`;
+                    
+                    if (site.depthWarnings && site.depthWarnings.length > 0) {
+                        results += `✓ System correctly flagged invalid depths:\n`;
+                        site.depthWarnings.forEach(w => results += `  - ${w}\n`);
+                    } else if (site.type === 'outside') {
+                        results += `✓ Site is outside grid domain\n`;
+                    } else {
+                        results += `✗ ERROR: Expected depth warnings but got none!\n`;
+                        results += `  This may indicate a problem with depth validation.\n`;
+                    }
+                    results += '\n';
+                }
+                
+                results += '\nInterpretation:\n';
+                results += '- Sites with depth warnings: User can still submit job, but those depths will return NaN\n';
+                results += '- Sites classified as "outside": No data available at any depth\n';
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = results;
+                console.log('Invalid depths test complete');
             } catch (error) {
                 resultDiv.className = 'result error';
                 resultDiv.textContent = `✗ Error: ${error.message}\n\n` +
