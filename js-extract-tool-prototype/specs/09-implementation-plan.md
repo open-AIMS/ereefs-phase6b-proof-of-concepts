@@ -309,15 +309,17 @@ Stage 7: Polish & Testing
 | 3.1 | Create IndexedDB wrapper | `js/storage/db.js` | - |
 | 3.2 | Implement jobs store (CRUD) | `js/storage/jobs-store.js` | 3.1 |
 | 3.3 | Implement chunks store | `js/storage/chunks-store.js` | 3.1 |
-| 3.4 | Add job state transitions | `js/storage/jobs-store.js` | 3.2 |
-| 3.5 | Implement chunk progress tracking | `js/storage/jobs-store.js` | 3.2, 3.3 |
-| 3.6 | Add storage quota error handling | `js/storage/db.js` | 3.1 |
+| 3.4 | Implement aggregations store | `js/storage/aggregations-store.js` | 3.1 |
+| 3.5 | Add job state transitions | `js/storage/jobs-store.js` | 3.2 |
+| 3.6 | Implement chunk progress tracking | `js/storage/jobs-store.js` | 3.2, 3.3 |
+| 3.7 | Add storage quota error handling | `js/storage/db.js` | 3.1 |
 
 #### Deliverables
 
-- [ ] IndexedDB database created with correct schema
+- [ ] IndexedDB database created with correct schema (3 stores: jobs, chunks, aggregations)
 - [ ] Jobs can be created, read, updated, deleted
 - [ ] Chunks stored and retrieved by job ID
+- [ ] Aggregations stored and retrieved by job ID and period
 - [ ] Job state transitions work correctly
 
 #### Acceptance Criteria
@@ -569,6 +571,9 @@ Stage 7: Polish & Testing
 | **Aggregation** | `aggregation.test.js` | Mean, median, percentiles, NaN handling |
 | **Clustering** | `clustering.test.js` | Nearby sites grouped, distant sites separated |
 | **OpenDAP parsing** | `opendap-parser.test.js` | Valid response, malformed response, NaN values |
+| **Storage layer** | `storage.test.js` | Database operations, CRUD, state transitions, persistence |
+
+**Note:** Browser refresh persistence must be tested manually via DevTools (Application → IndexedDB).
 
 ### 6.2 Test Data Fixtures
 
@@ -622,49 +627,37 @@ const tests = [];
 const results = { passed: 0, failed: 0 };
 
 export function describe(name, fn) {
-    tests.push({ name, fn, type: 'suite' });
+    // Suite definition with lifecycle hooks
 }
 
 export function it(name, fn) {
-    tests.push({ name, fn, type: 'test' });
+    // Individual test case
 }
+
+// Lifecycle hooks
+export function before(fn) { /* Run once before all tests in suite */ }
+export function after(fn) { /* Run once after all tests in suite */ }
+export function beforeEach(fn) { /* Run before each test */ }
+export function afterEach(fn) { /* Run after each test */ }
 
 export function expect(actual) {
     return {
-        toBe(expected) {
-            if (actual !== expected) {
-                throw new Error(`Expected ${expected} but got ${actual}`);
-            }
-        },
-        toBeCloseTo(expected, precision = 6) {
-            if (Math.abs(actual - expected) > Math.pow(10, -precision)) {
-                throw new Error(`Expected ${expected} but got ${actual}`);
-            }
-        },
-        toEqual(expected) {
-            if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-                throw new Error(`Expected ${JSON.stringify(expected)} but got ${JSON.stringify(actual)}`);
-            }
-        }
+        toBe(expected) { /* Strict equality */ },
+        toEqual(expected) { /* Deep equality via JSON */ },
+        toBeCloseTo(expected, precision) { /* Numeric approximation */ },
+        toBeDefined() { /* Not undefined */ },
+        toBeNull() { /* Null check */ },
+        toBeTruthy() { /* Truthy check */ },
+        toBeFalsy() { /* Falsy check */ },
+        toBeGreaterThan(expected) { /* Numeric comparison */ },
+        toBeLessThan(expected) { /* Numeric comparison */ },
+        toContain(item) { /* Array/string contains */ },
+        toThrow() { /* Function throws error */ }
     };
 }
 
 export async function runTests(container) {
-    for (const test of tests) {
-        if (test.type === 'suite') {
-            test.fn();
-        } else {
-            try {
-                await test.fn();
-                results.passed++;
-                container.innerHTML += `<div class="pass">✓ ${test.name}</div>`;
-            } catch (e) {
-                results.failed++;
-                container.innerHTML += `<div class="fail">✗ ${test.name}: ${e.message}</div>`;
-            }
-        }
-    }
-    container.innerHTML += `<hr><div>Passed: ${results.passed}, Failed: ${results.failed}</div>`;
+    // Execute all tests with lifecycle hooks and error handling
 }
 ```
 

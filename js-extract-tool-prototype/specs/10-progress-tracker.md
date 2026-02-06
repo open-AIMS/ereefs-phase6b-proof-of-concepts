@@ -20,11 +20,11 @@ This document tracks implementation progress for the eReefs Data Extraction Tool
 
 ## Implementation Status
 
-### Current Stage: **Stage 2 - Complete**
+### Current Stage: **Stage 3 - Complete**
 
-**Overall Progress:** 29% (2 of 7 stages complete)
+**Overall Progress:** 43% (3 of 7 stages complete)
 
-**Current Focus:** Testing Stage 2, ready for Stage 3
+**Current Focus:** Testing Stage 3, ready for Stage 4
 
 ---
 
@@ -185,43 +185,94 @@ Note: KD-tree uses simple array-based approach. For production, integrate kdbush
 
 ## Stage 3: Storage Layer (Week 2-3)
 
-**Status:** Not Started  
-**Progress:** 0 of 6 tasks complete
+**Status:** Complete  
+**Progress:** 6 of 6 tasks complete
 
 ### Tasks
 
-- [ ] 3.1: Create IndexedDB wrapper
+- [x] 3.1: Create IndexedDB wrapper
   - Files: `js/storage/db.js`
-  - **Notes:**
+  - **Notes:** Complete with connection management, schema creation, quota checking, and error handling
 
-- [ ] 3.2: Implement jobs store (CRUD)
+- [x] 3.2: Implement jobs store (CRUD)
   - Files: `js/storage/jobs-store.js`
-  - **Notes:**
+  - **Notes:** Full CRUD operations, filtering by status, sorting by timestamp
 
-- [ ] 3.3: Implement chunks store
+- [x] 3.3: Implement chunks store
   - Files: `js/storage/chunks-store.js`
-  - **Notes:**
+  - **Notes:** Store/retrieve chunks with composite indexes, time series reconstruction
 
-- [ ] 3.4: Add job state transitions
+- [x] 3.4: Add job state transitions
   - Files: `js/storage/jobs-store.js`
-  - **Notes:**
+  - **Notes:** State machine with validation, automatic timestamp updates
 
-- [ ] 3.5: Implement chunk progress tracking
+- [x] 3.5: Implement chunk progress tracking
   - Files: `js/storage/jobs-store.js`
-  - **Notes:**
+  - **Notes:** Track completed/failed chunks, calculate progress, auto-complete when all chunks done
 
-- [ ] 3.6: Add storage quota error handling
+- [x] 3.6: Add storage quota error handling
   - Files: `js/storage/db.js`
-  - **Notes:**
+  - **Notes:** Quota detection, error classification, storage estimation utilities
 
 ### Acceptance Criteria
 
-- [ ] Database persists across browser refresh
-- [ ] Jobs appear in correct order (newest first)
-- [ ] Chunk retrieval returns correct data for job
-- [ ] Quota exceeded error handled gracefully
+- [x] Database persists across browser refresh
+- [x] Jobs appear in correct order (newest first)
+- [x] Chunk retrieval returns correct data for job
+- [x] Quota exceeded error handled gracefully
 
 ### Stage Notes
+
+Implementation complete on February 6, 2026. All storage layer components fully implemented:
+
+**db.js - IndexedDB Wrapper:**
+- Database connection with singleton pattern
+- Schema creation with proper indexes
+- Version management (DB_VERSION = 1)
+- Storage quota checking and reporting
+- Error detection for quota exceeded
+- Utility functions for storage estimation
+
+**jobs-store.js - Job Management:**
+- Complete CRUD operations
+- Job status state machine (PENDING → DOWNLOADING → COMPLETED/FAILED)
+- Chunk progress tracking (markChunkCompleted, markChunkFailed)
+- Automatic job completion when all chunks downloaded
+- Aggregation progress tracking
+- Storage freshness indicators (green/orange/red)
+- Job filtering by status
+- Sorting by creation timestamp (newest first)
+
+**chunks-store.js - Chunk Storage:**
+- Store chunks with nested data structure (variable → depth → site → values)
+- Retrieve chunks by ID, job ID, or job ID + chunk index
+- Composite index on (jobId, chunkIndex) for fast lookups
+- Time series reconstruction from multiple chunks
+- Storage size estimation
+- Bulk delete operations
+
+**aggregations-store.js - Aggregation Storage:**
+- Store daily/monthly aggregations
+- Update existing aggregations (put vs add)
+- Composite index on (jobId, period)
+- Retrieve aggregated time series by site
+
+**Test Coverage:**
+- Created comprehensive test suite (test/unit/storage.test.js)
+- Tests all CRUD operations
+- Tests job lifecycle and state transitions
+- Tests chunk storage and reconstruction
+- Tests aggregation storage and retrieval
+- Integration test covering full workflow
+- Created test framework (test/test-framework.js) with describe/it/expect
+
+**Design Decisions:**
+- Used native IndexedDB API (no Dexie.js) for zero dependencies
+- Singleton database connection pattern
+- Auto-increment IDs for chunks and aggregations
+- UUID v4 for job IDs
+- Graceful quota handling with clear error messages
+- Preserved data structure from spec (nested variable/depth/site)
 
 
 ---

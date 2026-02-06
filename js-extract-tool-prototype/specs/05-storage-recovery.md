@@ -344,6 +344,8 @@ Stores downloaded data chunks.
 
 Stores computed aggregation results (daily/monthly statistics).
 
+**Implementation Note:** This store is created during Stage 3 alongside jobs and chunks stores.
+
 **Key:** `aggregationId` (auto-generated)
 
 **Indexes:**
