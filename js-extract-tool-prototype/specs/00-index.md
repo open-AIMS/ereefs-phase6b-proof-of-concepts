@@ -14,6 +14,13 @@ This is the central navigation hub for the eReefs Data Extraction Tool specifica
 
 ## Quick Start Guide
 
+### Current Phase: Debugging & Refinement
+
+**Implementation is complete.** All developers should start with:
+1. **[01-architecture-overview.md](01-architecture-overview.md)** - Understand system architecture
+2. **[11-debug-tracker.md](11-debug-tracker.md)** - See active bugs and issues
+3. **Relevant spec documents** as needed for bug investigation
+
 ### For All Developers
 Start with **[01-architecture-overview.md](01-architecture-overview.md)** to understand the system's purpose, principles, and overall structure.
 
@@ -182,17 +189,30 @@ Staged implementation plan with design decisions, module structure, and coding h
 
 ---
 
-### [10-progress-tracker.md](10-progress-tracker.md)
-**Implementation Progress Tracking**
+### [10-implementation-tracker.md](10-implementation-tracker.md)
+**Historical Implementation Progress**
 
-Live tracking of implementation progress across all stages. Updated by developers as tasks are completed.
+Complete history of Stages 1-7 implementation. Archived for reference - not needed for current debugging work.
 
 **Key Topics:**
-- Current stage and overall progress
-- Task completion checkboxes by stage
+- Task-by-task implementation progress
 - Implementation notes and decisions
-- Known issues and blockers
-- Acceptance criteria tracking
+- Stage completion status
+- Historical context
+
+---
+
+### [11-debug-tracker.md](11-debug-tracker.md)
+**Current Bug Tracking**
+
+Active tracker for bugs, issues, and refinements discovered during testing.
+
+**Key Topics:**
+- Active bugs (high/medium/low priority)
+- Bug status and progress
+- Completed fixes
+- Outstanding Stage 7 tasks
+- Testing notes
 
 ---
 
@@ -235,10 +255,10 @@ Pre-computed GeoJSON files containing grid cell geometries and indices for effic
          |                               |
     01-architecture              All other modules
          |                               |
-         +-------+-------+-------+-------+-------+-------+-------+
-         |       |       |       |       |       |       |       |
-        02      03      04      05      06      07      08      09      10
-        UI    Config   Data   Storage  Output  Assets  Preproc  Impl   Progress
+         +-------+-------+-------+-------+-------+-------+-------+-------+
+         |       |       |       |       |       |       |       |       |
+        02      03      04      05      06      07      08      09      10      11
+        UI    Config   Data   Storage  Output  Assets  Preproc  Impl   History Debug
                
 Cross-references exist between:
 - 02 ↔ 04 (UI displays data processing options)
@@ -247,7 +267,8 @@ Cross-references exist between:
 - 05 ↔ 04 (Storage persists chunks and jobs)
 - 07 ↔ 02 (Assets used in UI)
 - 09 → All (Implementation plan references all specs)
-- 10 → 09 (Progress tracking uses implementation plan structure)
+- 10 = Historical implementation tracking (archived)
+- 11 = Active debugging and refinement tracking
 ```
 
 ---
@@ -257,11 +278,7 @@ Cross-references exist between:
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2026-02-05 | Initial modular specification created from single-document spec |
-
----
-
-## Contributing to This Specification
-
+| 1.1 | 2026-02-07 | Renamed 10 to implementation tracker, added 11 for debugging phase |
 When updating the specification:
 
 1. Maintain consistency across documents

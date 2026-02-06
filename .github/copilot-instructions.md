@@ -4,67 +4,66 @@
 
 This is a browser-based, single-page JavaScript application for extracting time series data from eReefs environmental models via OpenDAP. All processing happens client-side with no backend server.
 
+**Current Phase:** Debugging and refinement. All 7 implementation stages are complete. Focus is on bug fixes, testing, and quality improvements.
+
 ---
 
 ## Before You Start
 
-**Required Reading (in order):**
+**Essential Reading:**
 
-1. **[specs/00-index.md](../js-extract-tool-prototype/specs/00-index.md)** - Specification index and navigation
-2. **[specs/09-implementation-plan.md](../js-extract-tool-prototype/specs/09-implementation-plan.md)** - Technology decisions, project structure, staged roadmap
-3. **[specs/10-progress-tracker.md](../js-extract-tool-prototype/specs/10-progress-tracker.md)** - Current implementation status
+1. **[specs/00-index.md](../js-extract-tool-prototype/specs/00-index.md)** - Specification index
+2. **[specs/11-debug-tracker.md](../js-extract-tool-prototype/specs/11-debug-tracker.md)** - Active bugs and issues
 
-**Quick Reference by Task:**
-- Building UI: Read 01 → 02 → 07
-- Data processing: Read 01 → 03 → 04
-- Storage/persistence: Read 01 → 05
-- Output generation: Read 01 → 06
+**Quick Reference for Debugging:**
+- Understanding a component: Read spec documents in `specs/` folder
+- Bug investigation: Read relevant spec + examine actual code
+- Complex refactors: Document plan in `bugs/BUG-XXX.md` before implementing. Read bugs/README.md for format.
 
 ---
 
 ## Key Constraints
 
-- **No build step** - Pure ES6 modules, no bundler
-- **No framework** - Vanilla JavaScript only
-- **No SCSS** - Use CSS custom properties
-- **CDN dependencies only** - Leaflet, kdbush
+- **No new libraries** - Use existing vanilla JavaScript implementation. 
+- **No build step** - Pure ES6 modules. No SCSS
 - **Modern browsers** - Chrome 90+, Firefox 88+, Safari 14+, Edge 90+
 
 ---
 
-## Implementation Workflow
+## Debugging Workflow
 
-1. **Check current progress** - Review [specs/10-progress-tracker.md](../js-extract-tool-prototype/specs/10-progress-tracker.md)
-2. **Select a task** - Work on tasks sequentially within current stage
-3. **Review specifications** - Read relevant spec documents for the task
-4. **Implement** - Follow patterns from [specs/09-implementation-plan.md](../js-extract-tool-prototype/specs/09-implementation-plan.md) §8
-5. **Test** - Write/run unit tests as specified
-6. **Update progress** - Mark task complete in [specs/10-progress-tracker.md](../js-extract-tool-prototype/specs/10-progress-tracker.md)
+1. **User describes bug or issue** - Listen carefully to the problem description
+2. **Investigate** - Examine relevant code, check specs, identify root cause
+3. **Assess complexity:**
+   - **Simple fix** → Implement directly, test manually with user
+   - **Complex fix** → Document detailed plan in `bugs/BUG-XXX.md`
+4. **Update tracker** - Add/update entry in [specs/11-debug-tracker.md](../js-extract-tool-prototype/specs/11-debug-tracker.md)
+5. **For complex fixes:** Implementation happens in fresh context using bug report
 
 
 ---
 
 ## Recording Progress
 
-**After completing any task:**
+**After investigating or fixing a bug:**
 
-1. Open `js-extract-tool-prototype/specs/10-progress-tracker.md`
-2. Mark completed task with `[x]`
-3. Add brief implementation notes if relevant
-4. Update "Last Updated" date at top of file
+1. Assign bug number (BUG-001, BUG-002, etc.)
+2. Update `js-extract-tool-prototype/specs/11-debug-tracker.md` with bug entry. Keep entry short.
+3. For complex fixes: Create `js-extract-tool-prototype/bugs/BUG-XXX.md` with detailed plan
+4. Update bug status when fixed (🔴 Open → 🟢 Fixed)
 
 ---
 
 ## Development Server
 
-**Always use Python for local serving:**
+**Use Python for local serving:**
 
 ```bash
 # From project root
 C:/Users/elawrey/Anaconda3/python.exe -m http.server 8080
 ```
-Always use the absolute path to Python to avoid issues with PATH and virtual environments.
-Then open `http://localhost:8080` in browser or VS Code Simple Browser.
+Absolute path to Python to avoid issues with PATH and virtual environments.
+Then open `http://localhost:8080`.
 
 No need to launch this server, just instruct the user to do the testing.
 
@@ -73,36 +72,25 @@ No need to launch this server, just instruct the user to do the testing.
 
 ## Testing
 
-### Automated Unit Tests
+**All testing is manual.** User will already have Python server and application running.
 
-Run tests in browser: `http://localhost:8080/test/test-runner.html`
+1. Agent makes code changes
+2. User refreshes browser to test
+3. User reports results (what works, what doesn't)
+4. Agent iterates based on feedback
 
-Critical areas requiring tests:
-- Time zone calculations (Australia/Brisbane)
-- Grid cell lookups and spatial indexing
-- Interpolation weights (bilinear, IDW)
-- Aggregation statistics
-- OpenDAP response parsing
+**Browser console:** User will check for JavaScript errors and report them.
 
-### Manual Testing
-
-Agents can start the server and open the browser for user testing:
-1. Start Python server in background terminal
-2. Open application in VS Code Simple Browser
-3. User manually tests UI flows (wizard steps, downloads page)
-4. User checks browser console for errors
-5. User verifies visual appearance and interactions
-
-**Note:** Agents cannot verify visual appearance or interact with the UI. Manual testing by humans is essential for UI components.
+**Note:** Agents cannot interact with the UI or verify visual appearance. All testing feedback comes from the user.
 
 ---
 
 ## Getting Help
 
-- **Unclear requirements?** Check cross-references in [specs/00-index.md](../js-extract-tool-prototype/specs/00-index.md)
-- **Code patterns?** See [specs/09-implementation-plan.md](../js-extract-tool-prototype/specs/09-implementation-plan.md) §8
-- **Algorithm details?** See [specs/04-data-processing.md](../js-extract-tool-prototype/specs/04-data-processing.md)
-- **Storage schema?** See [specs/05-storage-recovery.md](../js-extract-tool-prototype/specs/05-storage-recovery.md)
+- **Understanding system:** [specs/00-index.md](../js-extract-tool-prototype/specs/00-index.md) - Specification index
+- **Algorithm details:** [specs/04-data-processing.md](../js-extract-tool-prototype/specs/04-data-processing.md)
+- **Storage schema:** [specs/05-storage-recovery.md](../js-extract-tool-prototype/specs/05-storage-recovery.md)
+- **Previous bugs:** Check `bugs/` folder for similar issues and solutions
 
 ---
 

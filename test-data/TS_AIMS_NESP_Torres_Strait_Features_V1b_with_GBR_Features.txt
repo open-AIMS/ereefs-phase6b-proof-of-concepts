@@ -1,0 +1,6 @@
+Sourced from:
+Lawrey, E. P., Stewart M. (2016) Complete Great Barrier Reef (GBR) Reef and Island Feature boundaries including Torres Strait (NESP TWQ 3.13, AIMS, TSRA, GBRMPA) [Dataset]. eAtlas. https://doi.org/10.26274/vhj5-gr60
+on 5 Feb 2026
+
+The shapefile was loaded into QGIS, then exported as a CSV file.
+This was then edited in Excel, changing the column names to name, lat, lon, then removing many, but not all columns to save space.

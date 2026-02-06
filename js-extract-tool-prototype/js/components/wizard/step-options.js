@@ -237,9 +237,9 @@ export function StepOptions(container, { onValidationChange }) {
             return false;
         }
         
-        // Check if end is after start
-        if (new Date(endDate) <= new Date(startDate)) {
-            dateValidation.innerHTML = '<span class="error">End date must be after start date</span>';
+        // Check if end is after start (allow same day for single-day extraction)
+        if (new Date(endDate) < new Date(startDate)) {
+            dateValidation.innerHTML = '<span class="error">End date must be on or after start date</span>';
             dateValidation.className = 'validation-feedback error';
             return false;
         }
@@ -256,8 +256,8 @@ export function StepOptions(container, { onValidationChange }) {
             return false;
         }
         
-        // Calculate duration
-        const durationDays = Math.ceil((reqEnd - reqStart) / (1000 * 60 * 60 * 24));
+        // Calculate duration (inclusive of both start and end dates)
+        const durationDays = Math.ceil((reqEnd - reqStart) / (1000 * 60 * 60 * 24)) + 1;
         
         // Update state
         setState('wizard.dateRange', { start: startDate, end: endDate });
@@ -279,9 +279,9 @@ export function StepOptions(container, { onValidationChange }) {
         const depths = getState().wizard.depths;
         const variables = getState().wizard.variables;
         
-        // Check if dates are valid
+        // Check if dates are valid (allow same day for single-day extraction)
         const datesValid = dateRange.start && dateRange.end && 
-                          new Date(dateRange.end) > new Date(dateRange.start);
+                          new Date(dateRange.end) >= new Date(dateRange.start);
         
         // Check if depths are required and selected
         const hasDepthVars = variables.some(v => v.depthDependent);
