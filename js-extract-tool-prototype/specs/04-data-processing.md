@@ -172,7 +172,7 @@ UI displays: "Chunk X of Y" with progress bar.
 
 ### 3.1 Maximum Sites
 
-The application supports up to **2000 sites** per extraction job. This limit matches the existing tool and prevents excessive request complexity.
+The application supports up to **10,000 sites** per extraction job. This provides flexibility for users with large monitoring networks while preventing excessive request complexity.
 
 ### 3.2 Site Import
 
@@ -191,6 +191,11 @@ Sites are imported via CSV with required columns:
 * Latitude range: -90 to 90
 * Longitude range: -180 to 180
 * Duplicate site names allowed (distinguished by coordinates)
+
+**parseCSV Return Format:**
+* On success: Returns `{ sites: Array, warnings: Array }` (warnings may be empty)
+* On failure: Throws Error with descriptive message
+* Does not return `{ success: boolean, errors: Array }` format
 
 ### 3.3 Manual Site Addition
 
@@ -305,10 +310,11 @@ The model uses **different sign conventions** for different purposes:
 * **Validation:** When user requests depth -50m at a site where botz = 30.0, this is invalid (requesting 50m deep at a location only 30m deep)
 
 **Validation Behavior:**
-* The UI is **advisory only**.
-* Users **can** submit jobs with sites classified as "Next to land" (Extrapolated) or "Too deep".
-* **Extrapolation:** If enabled, `idw` is used to estimate value.
-* **Invalid Depths:** Values requested deeper than `botz` are simply returned as `NaN`.
+* Step 2 always classifies sites (regardless of extrapolation setting)
+* Sites classified as "extrapolate" are stored in state for Step 3
+* Step 3 shows extrapolation checkbox only if sites need it
+* **Extrapolation:** If enabled in Step 3, `idw` is used to estimate value
+* **Invalid Depths:** Values requested deeper than `botz` are returned as `NaN`
 
 **Algorithm:**
 
@@ -486,8 +492,9 @@ Sites that fall in land/excluded cells but are near valid data can use extrapola
 | **IDW** | Inverse distance weighted average from 2-4 nearest valid cells | Sites classified as `extrapolate` |
 
 **User Control:**
-* Extrapolation requires opt-in via checkbox in Step 2
-* Default: Allowed (checkbox checked)
+* Extrapolation checkbox appears in Step 3 (Options)
+* Checkbox is contextual: disabled if no sites need extrapolation, enabled if some do
+* Default when applicable: Enabled (checkbox checked)
 * If disabled: Extrapolated sites return NaN
 
 **Distance Limit:**

@@ -61,15 +61,13 @@ This is a browser-based, single-page JavaScript application for extracting time 
 
 ```bash
 # From project root
-python -m http.server 8080
+C:/Users/elawrey/Anaconda3/python.exe -m http.server 8080
 ```
-
+Always use the absolute path to Python to avoid issues with PATH and virtual environments.
 Then open `http://localhost:8080` in browser or VS Code Simple Browser.
 
-**Agent Usage:**
-- Use `run_in_terminal` to start the server (set `isBackground=true`)
-- Use `open_simple_browser` to preview the running application
-- Changes to JS/CSS/HTML are reflected immediately (no build step)
+No need to launch this server, just instruct the user to do the testing.
+
 
 ---
 

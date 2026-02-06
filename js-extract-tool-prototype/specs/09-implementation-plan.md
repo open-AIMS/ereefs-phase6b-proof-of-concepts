@@ -55,12 +55,20 @@ The following decisions have been made to guide implementation:
 
 ### 2.2 External Dependencies (CDN)
 
-```html
-<!-- Leaflet -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+**Important:** Leaflet must be included in `index.html` before the app module loads.
 
-<!-- KDBush (ES module) -->
+```html
+<!-- In <head> -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""/>
+
+<!-- Before app.js -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
+
+<!-- KDBush (ES module) - for future optimization -->
 <script type="module">
 import KDBush from 'https://unpkg.com/kdbush@4.0.2/index.js';
 </script>
@@ -348,10 +356,12 @@ Stage 7: Polish & Testing
 | 4.5 | **Step 1: Sites** - Site table with validation | `js/components/wizard/step-sites.js` | 4.3, 4.4 |
 | 4.6 | **Step 2: Variables** - Model selector | `js/components/wizard/step-variables.js` | 2.1 |
 | 4.7 | **Step 2: Variables** - Grid loading and site validation | `js/components/wizard/step-variables.js` | 2.5, 2.7 |
+| 4.7a | **Step 2: Variables** - Store extrapolation sites in state | `js/components/wizard/step-variables.js` | 4.7 |
 | 4.8 | **Step 2: Variables** - Variable checklist | `js/components/wizard/step-variables.js` | 4.6 |
 | 4.9 | **Step 3: Options** - Date range picker | `js/components/wizard/step-options.js` | 2.8 |
 | 4.10 | **Step 3: Options** - Depth selector | `js/components/wizard/step-options.js` | 4.6 |
 | 4.11 | **Step 3: Options** - Interpolation options | `js/components/wizard/step-options.js` | - |
+| 4.11a | **Step 3: Options** - Contextual extrapolation option | `js/components/wizard/step-options.js` | 4.7a |
 | 4.12 | **Step 4: Review** - Summary display | `js/components/wizard/step-review.js` | 4.3-4.11 |
 | 4.13 | **Step 4: Review** - Job submission | `js/components/wizard/step-review.js` | Stage 3 |
 
@@ -1044,6 +1054,60 @@ Ensure agents understand the configuration structure:
     ]
 }
 ```
+
+### 8.11 Implementation Guidance
+
+**Key considerations when implementing this design:**
+
+#### GeoJSON Boundary Files
+
+The GBR4 boundary file is a **FeatureCollection containing MultiPolygon features**, not a simple Polygon geometry. When implementing point-in-polygon checks:
+- Don't assume direct access to a single polygon's coordinates
+- Iterate through features in the collection
+- For MultiPolygon types, check each polygon's outer ring
+- Be defensive: check for structure before accessing nested properties
+
+**Coordinate order:** GeoJSON uses [lon, lat] order, but function parameters may differ. Establish a convention early and document it clearly.
+
+#### Wizard Step Component Lifecycle
+
+If caching step components for navigation efficiency:
+- Remember that clearing container innerHTML removes elements from DOM but preserves component references
+- When re-displaying a cached component, re-validate state and update UI accordingly (e.g., button enabled/disabled state)
+- Consider whether validation callbacks need to be re-triggered
+- Document the component lifecycle: creation → display → hide → re-display
+
+**Alternative approach:** Don't cache components—recreate them on each navigation. Simpler but may lose transient UI state.
+
+#### Leaflet Map Z-Index
+
+Leaflet applies internal z-index values (400+) to tile panes and controls by default. For sticky headers or overlays:
+- Set explicit z-index on the map container to establish a stacking context
+- Consider overriding Leaflet's internal pane z-index values if needed
+- Test scroll behavior early to catch layering issues
+- Use CSS custom properties for z-index values to maintain consistency
+
+#### Visual Feedback for Slow Operations
+
+File input dialogs and other OS-level interactions can take seconds to appear with no browser-level feedback:
+- Use CSS `:active` pseudo-class to provide immediate click feedback
+- Small transforms (1px downward shift) can signal button press
+- Consider this for any operation that triggers OS dialogs or has network latency
+
+#### Flexible Layout Patterns
+
+When conditionally showing/hiding sibling elements (e.g., Back/Next buttons):
+- Avoid `justify-content: space-between` if one element may be hidden
+- Use `justify-content: flex-end` with `margin-right: auto` on the left element
+- This keeps right-aligned elements stable when left elements toggle visibility
+
+#### Step Indicator Visual Design
+
+The step indicator should clearly show progress without ambiguity:
+- Completed steps should remain identifiable by their step number
+- Avoid replacing numbers with symbols (checkmarks) that may be harder to read
+- Use color and weight to distinguish active/completed/future states
+- Ensure adequate color contrast for accessibility
 
 ---
 

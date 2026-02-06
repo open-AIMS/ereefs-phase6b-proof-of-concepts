@@ -31,6 +31,11 @@
     text-decoration: none;
 }
 
+.btn-primary:active:not(:disabled) {
+    background-color: var(--ereefs-dark-blue);
+    transform: translateY(1px);
+}
+
 .btn-secondary {
     background-color: var(--color-secondary);
     color: var(--color-text-light);
@@ -40,6 +45,12 @@
     background-color: var(--ereefs-lightest-blue);
     color: var(--color-text-dark);
     text-decoration: none;
+}
+
+.btn-secondary:active:not(:disabled) {
+    background-color: var(--ereefs-mid-blue);
+    color: var(--color-text-light);
+    transform: translateY(1px);
 }
 
 .btn-outline {
@@ -52,6 +63,12 @@
     background-color: var(--color-primary);
     color: var(--color-text-light);
     text-decoration: none;
+}
+
+.btn-outline:active:not(:disabled) {
+    background-color: var(--ereefs-dark-blue);
+    border-color: var(--ereefs-dark-blue);
+    transform: translateY(1px);
 }
 
 .btn-lg {

@@ -13,6 +13,9 @@
 import { haversineDistance, pointInCell, calculateBilinearWeights, calculateIDWWeights, distanceInPixels } from '../utils/geometry.js';
 import { fetchGridData } from './opendap.js';
 
+// Re-export fetchGridData for convenience
+export { fetchGridData };
+
 /**
  * Default land bathymetry value
  */

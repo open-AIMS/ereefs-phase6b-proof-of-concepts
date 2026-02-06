@@ -116,9 +116,16 @@ Persistent horizontal step indicator shown at top of wizard:
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+**Visual States:**
+* **Active step:** Dark blue circle with white number, bold label
+* **Completed steps:** Light blue circle with white number, normal label
+* **Future steps:** Grey circle with grey number, grey label
+
+**Important:** All steps always show their numbers (1, 2, 3, 4). Do not replace numbers with checkmarks on completed steps.
+
 **Behavior:**
 * Active step is highlighted
-* Completed steps are clickable (allow navigation back)
+* Completed steps show their number with completed styling
 * Future steps are disabled until prerequisites met
 
 ### 2.2 Navigation Controls
@@ -144,13 +151,15 @@ Define point locations for extraction.
 * Shows GBR model boundaries (low-resolution GBR4 boundary from GBR4_boundary.json)
 * Zoom and pan controls
 * Click to add site (prompts for site name)
-* Site markers displayed with name labels
+* Site markers displayed as blue circle markers (consistent styling, canvas-rendered for performance)
+* Click marker to view popup with site name and coordinates
 * Warning indicator for sites outside GBR4 bounds
 
 **Right Panel: CSV Import**
 
 * Drag & drop zone for CSV files
 * File picker button as alternative
+* **Behavior:** Importing a CSV **replaces all existing sites** with sites from the file
 * Instructions:
   ```
   Required columns:
@@ -158,30 +167,54 @@ Define point locations for extraction.
   - lat (or latitude)
   - lon (or longitude)
   
-  Maximum: 2000 sites
+  Maximum: 10,000 sites
   ```
 
 **Bottom Section: Site Table**
 
 * Columns: Name, Latitude, Longitude, Status, Actions
+* **Pagination:** Display 100 sites per page with navigation controls
+  * "Showing X-Y of Z sites" info text above table
+  * Previous/Next buttons below table
+  * Page number buttons for direct navigation
+  * Row index displayed before each site name (e.g., "1. Site Name")
 * Status indicators:
   * ✓ Valid (green)
   * ⚠ Outside bounds (orange)
 * Remove button per row (×)
-* Row count: "X of 2000 max"
+* Row count: "X of 10,000 max"
 
 ### 3.3 Validation
 
 **On CSV Import:**
-* Sites checked against GBR4_boundary.json
-* Sites outside boundary flagged with warning
-* Warning text: "X sites are outside the maximum model domain and will not return data"
+* Sites checked against GBR4_boundary.json (if loaded)
+* Sites outside boundary flagged with warning in table
+* Warning text: "X sites are outside the maximum model domain and may not return data"
 * User may proceed (validation refined in Step 2)
+* **Success feedback:** Sites appear on map and in table (no alert/modal shown for successful import)
+* **Error feedback:** Alert shown only for parse errors or validation warnings
+* **UX Note:** Silent success - visual feedback via map markers and table rows is sufficient
+* **Performance:** For large imports (>200 sites), validation runs asynchronously with "Validating sites..." indicator
 
 **Constraints:**
-* Maximum 2000 sites per extraction job
+* Maximum 10,000 sites per extraction job
 * Duplicate site names allowed (distinguished by coordinates)
 * Invalid CSV format shows error with guidance
+
+### 3.3.1 Implementation Notes
+
+**Map Markers:**
+* Use Leaflet CircleMarkers for all sites (not image-based markers)
+* CircleMarkers are canvas-rendered, providing consistent performance regardless of site count
+* Style: radius 6px, fill color #003d5c (eReefs primary), white border
+* All markers added to a FeatureGroup for efficient bulk operations
+
+**Table Pagination:**
+* Required to maintain responsive UI with large datasets
+* Page size: 100 sites
+* Pagination controls appear automatically when site count exceeds page size
+* Current page state resets to first page on CSV import
+* When removing sites, current page adjusts if it would become empty
 
 ### 3.4 Site Classification (Refined in Step 2)
 
@@ -282,7 +315,7 @@ Example:
 1. Latitude/longitude/botz grids fetched from THREDDS (~3-4 seconds)
 2. Spatial index (KD-tree) built on **wet cell centers only** (botz ≠ -99.0)
 3. Sites are classified (inside wet cell, on land requiring extrapolation, or outside)
-4. Depth validation: Check if requested depths exceed seafloor (botz)
+4. Sites requiring extrapolation are stored in state (`wizard.extrapolateSites`) for Step 3
 5. Validation panel displayed with site status
 6. Variable list updated for selected model
 
@@ -380,6 +413,20 @@ This warning is informational only - users may proceed with the extraction, and 
 Radio buttons:
 * (●) Nearest neighbour - Value from closest grid cell
 * ( ) Bilinear - Weighted average of surrounding cells
+
+**Extrapolation for Nearshore Sites:**
+
+Contextual checkbox based on site validation from Step 2:
+
+*When no sites need extrapolation:*
+* ☐ Enable extrapolation for nearshore sites (disabled, greyed out)
+  - "No sites require extrapolation"
+
+*When sites need extrapolation:*
+* ☑ Enable extrapolation for nearshore sites (enabled, checked by default)
+  - "3 sites on land near water: Cairns (0.82 km), Port Douglas (1.15 km), Townsville (0.54 km)"
+  - Shows up to 4 site names with distances, then "and X more" if applicable
+  - "Uses inverse distance weighting to estimate values from nearby wet cells"
 
 **Estimated Download Time:**
 
@@ -725,29 +772,32 @@ The UI allows users to submit multiple jobs but processes them one at a time to 
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Step 1: Select Sites                                                         │
 │                                                                              │
-│  ┌──────────────────────────────┐   ┌────────────────────────────────────┐ │
-│  │                              │   │ Import sites from CSV               │ │
-│  │   MAP VIEW                   │   │                                    │ │
-│  │   (GBR boundaries shown)     │   │  [ Drag & drop CSV ]                │ │
-│  │                              │   │                                    │ │
-│  │   [+] Click to add site      │   │  Required columns:                 │ │
-│  │                              │   │   - name                           │ │
-│  │   ● Site 1                   │   │   - lat (or latitude)              │ │
-│  │   ● Site 2                   │   │   - lon (or longitude)             │ │
-│  │   ⚠ Site 3 (outside bounds)  │   │                                    │ │
-│  │                              │   │  Maximum: 2000 sites               │ │
-│  └──────────────────────────────┘   └────────────────────────────────────┘ │
+│  ┌──────────────────────────────────┐   ┌────────────────────────────────┐  │
+│  │                                  │   │ Import sites from CSV           │  │
+│  │   MAP VIEW                       │   │                                 │  │
+│  │   (GBR boundaries shown)         │   │  [ Drag & drop CSV ]            │  │
+│  │                                  │   │                                 │  │
+│  │   [+] Click to add site          │   │  Required columns:              │  │
+│  │                                  │   │   - name                        │  │
+│  │   ● Site 1  (blue circle)        │   │   - lat (or latitude)           │  │
+│  │   ● Site 2                       │   │   - lon (or longitude)          │  │
+│  │   ● Site 3                       │   │                                 │  │
+│  │                                  │   │  Maximum: 10,000 sites          │  │
+│  └──────────────────────────────────┘   └────────────────────────────────┘  │
 │                                                                              │
 │  ⚠ 1 site is outside the GBR model domain                                   │
 │                                                                              │
-│  Imported Sites (3 of 2000 max)                                              │
+│  Imported Sites (523)                                                        │
+│  Showing 1-100 of 523 sites                                                  │
 │  ┌───────────┬───────────┬───────────┬──────────┐                           │
 │  │ Name      │ Latitude  │ Longitude │ Status   │  [Remove]                 │
 │  ├───────────┼───────────┼───────────┼──────────┤                           │
-│  │ Site 1    │ -18.15    │ 147.48    │ ✓        │  [x]                      │
-│  │ Site 2    │ -19.16    │ 146.89    │ ✓        │  [x]                      │
-│  │ Site 3    │ -10.50    │ 160.00    │ ⚠ Outside│  [x]                      │
+│  │ 1. Site A │ -18.15    │ 147.48    │ ✓        │  [x]                      │
+│  │ 2. Site B │ -19.16    │ 146.89    │ ✓        │  [x]                      │
+│  │ ...       │ ...       │ ...       │ ...      │  ...                      │
+│  │ 100. ...  │ -17.80    │ 146.50    │ ✓        │  [x]                      │
 │  └───────────┴───────────┴───────────┴──────────┘                           │
+│  [ ← Previous ]  1  2  3  ...  6  [ Next → ]                                 │
 │                                                                              │
 │                                         [ Next Step ]                        │
 └──────────────────────────────────────────────────────────────────────────────┘

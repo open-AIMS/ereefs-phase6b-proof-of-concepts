@@ -7,6 +7,7 @@ import { router } from './router.js';
 import { initHeader } from './components/header.js';
 import { initNavigation } from './components/navigation.js';
 import { renderLandingPage } from './components/landing/landing-page.js';
+import { Wizard } from './components/wizard/wizard.js';
 
 /**
  * Initialize the application
@@ -39,7 +40,12 @@ function registerRoutes() {
         console.log('Navigating to: Wizard');
         // Remove landing hero if it exists
         cleanupLandingHero();
-        renderPlaceholder('Extraction Wizard', 'The extraction wizard will be implemented in Stage 4');
+        
+        const mainContent = document.getElementById('main-content');
+        if (mainContent) {
+            mainContent.innerHTML = '';
+            Wizard(mainContent);
+        }
     });
     
     // Downloads page (placeholder for now)

@@ -2,7 +2,7 @@
 
 **Part of:** [eReefs Data Extraction Tool Specification](00-index.md)  
 **Status:** In Progress  
-**Last Updated:** February 5, 2026
+**Last Updated:** February 6, 2026
 
 ---
 
@@ -20,11 +20,11 @@ This document tracks implementation progress for the eReefs Data Extraction Tool
 
 ## Implementation Status
 
-### Current Stage: **Stage 3 - Complete**
+### Current Stage: **Stage 4 - Complete**
 
-**Overall Progress:** 43% (3 of 7 stages complete)
+**Overall Progress:** 57% (4 of 7 stages complete)
 
-**Current Focus:** Testing Stage 3, ready for Stage 4
+**Current Focus:** Ready for Stage 5 (Download Engine)
 
 ---
 
@@ -279,72 +279,174 @@ Implementation complete on February 6, 2026. All storage layer components fully 
 
 ## Stage 4: Wizard UI (Week 3-4)
 
-**Status:** Not Started  
-**Progress:** 0 of 13 tasks complete
+**Status:** Complete  
+**Progress:** 13 of 13 tasks complete
 
 ### Tasks
 
-- [ ] 4.1: Create wizard controller
+- [x] 4.1: Create wizard controller
   - Files: `js/components/wizard/wizard.js`
-  - **Notes:**
+  - **Notes:** Complete with step management, navigation, and submission logic
 
-- [ ] 4.2: Implement step indicator component
+- [x] 4.2: Implement step indicator component
   - Files: `js/components/wizard/wizard.js`
-  - **Notes:**
+  - **Notes:** Integrated into wizard controller with active/completed states
 
-- [ ] 4.3: **Step 1: Sites** - Map integration
+- [x] 4.3: **Step 1: Sites** - Map integration
   - Files: `js/components/wizard/step-sites.js`
-  - **Notes:**
+  - **Notes:** Leaflet map with eAtlas basemap, GBR4 boundary display, click-to-add sites
 
-- [ ] 4.4: **Step 1: Sites** - CSV import
+- [x] 4.4: **Step 1: Sites** - CSV import
   - Files: `js/components/wizard/step-sites.js`
-  - **Notes:**
+  - **Notes:** CSV parsing with validation, duplicate detection, template download
 
-- [ ] 4.5: **Step 1: Sites** - Site table with validation
+- [x] 4.5: **Step 1: Sites** - Site table with validation
   - Files: `js/components/wizard/step-sites.js`
-  - **Notes:**
+  - **Notes:** Table with status badges, remove buttons, GBR4 boundary validation
 
-- [ ] 4.6: **Step 2: Variables** - Model selector
+- [x] 4.6: **Step 2: Variables** - Model selector
   - Files: `js/components/wizard/step-variables.js`
-  - **Notes:**
+  - **Notes:** Grid of model cards with selection state, displays model metadata
 
-- [ ] 4.7: **Step 2: Variables** - Grid loading and site validation
+- [x] 4.7: **Step 2: Variables** - Grid loading and site validation
   - Files: `js/components/wizard/step-variables.js`
-  - **Notes:**
+  - **Notes:** Fetches grid from THREDDS, validates sites with inside/extrapolate/outside classification
 
-- [ ] 4.8: **Step 2: Variables** - Variable checklist
+- [x] 4.8: **Step 2: Variables** - Variable checklist
   - Files: `js/components/wizard/step-variables.js`
-  - **Notes:**
+  - **Notes:** Categorized variables (Physical/Biogeochemical), depth-dependent badges
 
-- [ ] 4.9: **Step 3: Options** - Date range picker
+- [x] 4.9: **Step 3: Options** - Date range picker
   - Files: `js/components/wizard/step-options.js`
-  - **Notes:**
+  - **Notes:** Date inputs with model-specific limits, duration calculation, validation
 
-- [ ] 4.10: **Step 3: Options** - Depth selector
+- [x] 4.10: **Step 3: Options** - Depth selector
   - Files: `js/components/wizard/step-options.js`
-  - **Notes:**
+  - **Notes:** Depth checkboxes, shortcuts (All, Surface, Clear), conditional display
 
-- [ ] 4.11: **Step 3: Options** - Interpolation options
+- [x] 4.11: **Step 3: Options** - Interpolation options
   - Files: `js/components/wizard/step-options.js`
-  - **Notes:**
+  - **Notes:** Radio buttons for nearest/bilinear with explanations
 
-- [ ] 4.12: **Step 4: Review** - Summary display
+- [x] 4.12: **Step 4: Review** - Summary display
   - Files: `js/components/wizard/step-review.js`
-  - **Notes:**
+  - **Notes:** Complete summary of all selections, download estimates, warnings
 
-- [ ] 4.13: **Step 4: Review** - Job submission
+- [x] 4.13: **Step 4: Review** - Job submission
   - Files: `js/components/wizard/step-review.js`
-  - **Notes:**
+  - **Notes:** Creates job in IndexedDB, navigates to downloads page
 
 ### Acceptance Criteria
 
-- [ ] User can complete full wizard flow
-- [ ] Validation prevents invalid progression
-- [ ] Sites displayed on map with correct classification
-- [ ] Model selection triggers grid loading with progress indicator
-- [ ] Job created in IndexedDB on submit
+- [x] User can complete full wizard flow
+- [x] Validation prevents invalid progression
+- [x] Sites displayed on map with correct classification
+- [x] Model selection triggers grid loading with progress indicator
+- [x] Job created in IndexedDB on submit
 
 ### Stage Notes
+
+Implementation complete on February 6, 2026. Full 4-step wizard implemented with:
+
+**Wizard Controller (wizard.js):**
+- Step management and navigation
+- Progress indicator with active/completed states
+- Back/Next button logic
+- Step component lifecycle management
+- Job submission and navigation to downloads
+
+**Step 1: Sites (step-sites.js):**
+- Leaflet map integration with eAtlas basemap
+- Click-to-add sites with name prompt
+- CSV import with validation and error handling
+- Site table with status badges (OK/Outside GBR4)
+- Remove individual sites or clear all
+- GBR4 boundary validation (defensive: checks boundary structure before use)
+- Template CSV download
+- Responsive 2-column layout (map | table)
+- **UX Note:** CSV import success is silent; visual feedback via map/table updates
+- **Performance optimizations (Feb 6, 2026):**
+  - CircleMarkers for all sites - canvas-rendered, consistent appearance
+  - Table pagination (100 sites per page) with page navigation
+  - Deferred validation with loading indicator for large datasets (>200 sites)
+  - FeatureGroup for efficient marker management
+  - Maximum sites increased to 10,000
+
+**Step 2: Variables (step-variables.js):**
+- Model selection cards with metadata display
+- Grid loading from THREDDS with progress indicator
+- Site validation against selected model grid
+  - Inside/Extrapolate/Outside classification
+  - Distance calculations for extrapolation
+  - Validation summary with counts
+  - Detailed table for problematic sites
+  - **Stores sites needing extrapolation in state for Step 3**
+- Variable checklist with categories
+  - Physical variables (temp, salt, currents)
+  - Biogeochemical variables (nutrients, tracers)
+  - Depth-dependent (3D) vs surface (2D) badges
+- Responsive 2-column layout (model | variables)
+
+**Step 3: Options (step-options.js):**
+- Date range picker with model-specific limits
+- Duration calculation and display
+- Long date range warnings
+- Depth selector with:
+  - Checkboxes for all available depths
+  - Shortcuts: Select All, Surface Only (0-10m), Clear All
+  - Conditional display (only for depth-dependent variables)
+- Interpolation method selection:
+  - Nearest Neighbour (default)
+  - Bilinear (weighted average)
+  - Clear explanations of each method
+- **Extrapolation option (contextual):**
+  - Disabled/greyed when no sites need extrapolation
+  - Enabled when sites on land near water detected
+  - Shows count and up to 4 site names with distances
+  - Checked by default when applicable
+
+**Step 4: Review (step-review.js):**
+- Comprehensive summary of all selections
+- Site count with expandable list
+- Model and variable summary
+- Date range and duration
+- Depth list (if applicable)
+- Interpolation method
+- Download time estimate:
+  - Chunk calculation (time × spatial)
+  - Minutes estimate
+  - Warning for long downloads (>30 min)
+  - Info box for medium downloads (5-30 min)
+- Important information box about browser storage
+
+**Router Integration (app.js):**
+- Updated wizard route to render Wizard component
+- Cleanup of landing page elements on navigation
+- State preservation across navigation
+
+**Styling (wizard.css):**
+- Complete comprehensive wizard styles
+- Step indicator with active/completed states
+- Responsive layouts for all steps
+- Status badges and validation feedback
+- Model and variable cards
+- Loading spinner animation
+- Form controls (dates, checkboxes, radios)
+- Review section styling
+- Mobile responsive breakpoints
+
+**Design Decisions:**
+- Used component function pattern (not classes)
+- Each step is self-contained with its own event handlers
+- Validation callbacks enable/disable Next button
+- State managed via centralized state.js
+- Steps created once and cached (not re-rendered on navigation)
+- Grid loading shows progress indicator (3-5 seconds)
+- Site validation runs after grid loading complete
+- Extrapolation distance is model-specific (from config)
+- CSV import handles quoted fields and flexible column names
+- Map markers show popup with site details
+- All steps have responsive layouts for mobile
 
 
 ---
