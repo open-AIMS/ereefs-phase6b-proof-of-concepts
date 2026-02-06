@@ -30,6 +30,10 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
   - **Fixed:** 2026-02-07
   - **Notes:** Changed validation from `<=` to `<` to allow same-day selection, added `+1` to duration calculation for inclusive range
 
+- [x] **BUG-002:** Download completion time unreadable and missing duration
+  - **Fixed:** 2026-02-07
+  - **Notes:** Added `formatDateTimeLocal()` and `formatDuration()` functions to display completion time in local timezone (e.g., "2026-02-06 9:27 am") and show download duration (e.g., "2h 15m 30s")
+
 ---
 
 ## Completed Fixes
@@ -39,6 +43,14 @@ Mark bugs as complete when fixed and tested.
 - [x] **BUG-000:** Example bug entry format
   - **Fixed:** 2026-02-07
   - **Notes:** Brief summary of the fix
+
+- [x] **BUG-001:** Date range calculation off by 1 and single-day selection blocked
+  - **Fixed:** 2026-02-07
+  - **Notes:** Changed validation from `<=` to `<` to allow same-day selection, added `+1` to duration calculation for inclusive range
+
+- [x] **BUG-002:** Download completion time unreadable and missing duration
+  - **Fixed:** 2026-02-07
+  - **Notes:** Added `formatDateTimeLocal()` and `formatDuration()` functions to display completion time in local timezone (e.g., "2026-02-06 9:27 am") and show download duration (e.g., "2h 15m 30s")
 
 ---
 

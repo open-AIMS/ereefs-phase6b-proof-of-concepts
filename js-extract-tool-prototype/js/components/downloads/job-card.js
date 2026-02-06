@@ -10,7 +10,7 @@ import {
     handleTriggerAggregation 
 } from './job-actions.js';
 import { removeJob, cancelJob, retryJob } from '../../storage/jobs-store.js';
-import { formatDateTimeBrisbane } from '../../utils/dates.js';
+import { formatDateTimeLocal, formatDuration } from '../../utils/dates.js';
 
 /**
  * Create a job card element
@@ -127,12 +127,15 @@ function renderDownloadingContent(job) {
  * Render completed job content
  */
 function renderCompletedContent(job) {
-    const completedTime = formatDateTimeBrisbane(new Date(job.completedTimestamp));
+    const completedTime = formatDateTimeLocal(job.completedTimestamp);
+    const duration = job.startedTimestamp && job.completedTimestamp 
+        ? formatDuration(job.startedTimestamp, job.completedTimestamp)
+        : null;
     const isAggregating = job.aggregationProgress && job.aggregationProgress.status === 'computing';
     
     return `
         <div class="job-card-body">
-            <p class="job-status-message">✓ Download completed ${completedTime}</p>
+            <p class="job-status-message">✓ Download completed ${completedTime}${duration ? ` (${duration})` : ''}</p>
             
             ${isAggregating ? renderAggregationProgress(job) : ''}
             

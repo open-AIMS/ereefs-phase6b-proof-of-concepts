@@ -252,3 +252,61 @@ export function formatDateTimeUTC(timestamp) {
     
     return date.toISOString();
 }
+
+/**
+ * Format timestamp in user's local time for display
+ * @param {number|string|Date} timestamp - Timestamp (ms since epoch, ISO string, or Date object)
+ * @returns {string} Formatted datetime in local time (e.g., "2026-02-06 9:27 am")
+ */
+export function formatDateTimeLocal(timestamp) {
+    let date;
+    
+    if (typeof timestamp === 'number') {
+        date = new Date(timestamp);
+    } else if (typeof timestamp === 'string') {
+        date = new Date(timestamp);
+    } else if (timestamp instanceof Date) {
+        date = timestamp;
+    } else {
+        throw new Error('Invalid timestamp type');
+    }
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    let hours = date.getHours();
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    
+    // Convert to 12-hour format with am/pm
+    const ampm = hours >= 12 ? 'pm' : 'am';
+    hours = hours % 12;
+    hours = hours ? hours : 12; // 0 should be 12
+    
+    return `${year}-${month}-${day} ${hours}:${minutes} ${ampm}`;
+}
+
+/**
+ * Format duration between two timestamps
+ * @param {number} startTimestamp - Start time (ms since epoch)
+ * @param {number} endTimestamp - End time (ms since epoch)
+ * @returns {string} Formatted duration (e.g., "2h 15m 30s", "45m 12s", "23s")
+ */
+export function formatDuration(startTimestamp, endTimestamp) {
+    const durationMs = endTimestamp - startTimestamp;
+    const totalSeconds = Math.floor(durationMs / 1000);
+    
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    
+    const parts = [];
+    if (hours > 0) {
+        parts.push(`${hours}h`);
+    }
+    if (minutes > 0 || hours > 0) {
+        parts.push(`${minutes}m`);
+    }
+    parts.push(`${seconds}s`);
+    
+    return parts.join(' ');
+}
