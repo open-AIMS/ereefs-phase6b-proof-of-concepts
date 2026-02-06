@@ -1,0 +1,162 @@
+{
+  "models": [
+    {
+      "id": "gbr4_hydro_v2",
+      "name": "GBR4 Hydro v2",
+      "description": "4km resolution hydrodynamic model covering the Great Barrier Reef region",
+      "status": "active",
+      "opendap": {
+        "endpoint": "https://thredds.nci.org.au/thredds/dodsC/fx3/model_data/gbr4_2.0.ncml",
+        "asciiSupported": true
+      },
+      "time": {
+        "startDate": "2014-12-01",
+        "endDate": "2024-01-17",
+        "timeZone": "Australia/Brisbane",
+        "units": "days since 1990-01-01 00:00:00",
+        "resolution": "hourly"
+      },
+      "grid": {
+        "latVar": "latitude",
+        "lonVar": "longitude",
+        "botzVar": "botz",
+        "dimensions": {
+          "i": "longitude",
+          "j": "latitude",
+          "k": "k"
+        }
+      },
+      "depths": {
+        "values": [-3890.0, -3680.0, -3480.0, -3280.0, -3080.0, -2880.0, -2680.0, -2480.0, -2280.0, -2080.0, -1880.0, -1680.0, -1480.0, -1295.0, -1135.0, -990.0, -865.0, -755.0, -655.0, -570.0, -495.0, -430.0, -370.0, -315.0, -270.0, -235.0, -200.0, -170.0, -145.0, -120.0, -103.0, -88.0, -73.0, -60.0, -49.0, -39.5, -31.0, -23.75, -17.75, -12.75, -8.8, -5.55, -3.0, -1.5, -0.5, 0.5, 1.5],
+        "dimension": "k",
+        "coordVar": "zc"
+      },
+      "extrapolation": {
+        "enabled": true,
+        "maxDistanceKm": 5,
+        "maxDistancePixels": 1
+      },
+      "variables": [
+        {
+          "id": "temp",
+          "name": "Temperature",
+          "longName": "Temperature",
+          "units": "degrees C",
+          "depthDependent": true,
+          "description": "Water temperature"
+        },
+        {
+          "id": "salt",
+          "name": "Salinity",
+          "longName": "Salinity",
+          "units": "PSU",
+          "depthDependent": true,
+          "description": "Salinity"
+        },
+        {
+          "id": "u",
+          "name": "Eastward Current",
+          "longName": "Eastward current",
+          "units": "m s-1",
+          "depthDependent": true,
+          "description": "Eastward (u) component of current velocity"
+        },
+        {
+          "id": "v",
+          "name": "Northward Current",
+          "longName": "Northward current",
+          "units": "m s-1",
+          "depthDependent": true,
+          "description": "Northward (v) component of current velocity"
+        },
+        {
+          "id": "eta",
+          "name": "Sea Level",
+          "longName": "Sea surface elevation",
+          "units": "m",
+          "depthDependent": false,
+          "description": "Sea surface elevation relative to mean sea level"
+        }
+      ]
+    },
+    {
+      "id": "gbr1_hydro_v2",
+      "name": "GBR1 Hydro v2",
+      "description": "1km resolution hydrodynamic model covering the Great Barrier Reef region",
+      "status": "active",
+      "opendap": {
+        "endpoint": "https://thredds.nci.org.au/thredds/dodsC/fx3/model_data/gbr1_2.0.ncml",
+        "asciiSupported": true
+      },
+      "time": {
+        "startDate": "2014-09-01",
+        "endDate": "2024-01-17",
+        "timeZone": "Australia/Brisbane",
+        "units": "days since 1990-01-01 00:00:00",
+        "resolution": "hourly"
+      },
+      "grid": {
+        "latVar": "latitude",
+        "lonVar": "longitude",
+        "botzVar": "botz",
+        "dimensions": {
+          "i": "longitude",
+          "j": "latitude",
+          "k": "k"
+        }
+      },
+      "depths": {
+        "values": [-3885.0, -3660.0, -3430.0, -3195.0, -2965.0, -2730.0, -2495.0, -2265.0, -2035.0, -1805.0, -1575.0, -1345.0, -1115.0, -960.0, -860.0, -750.0, -655.0, -570.0, -495.0, -430.0, -370.0, -315.0, -270.0, -230.0, -195.0, -165.0, -140.0, -120.0, -103.0, -88.0, -73.0, -60.0, -49.0, -39.5, -31.0, -24.0, -18.0, -13.0, -9.0, -5.35, -2.35, -0.5, 0.5, 1.5],
+        "dimension": "k",
+        "coordVar": "zc"
+      },
+      "extrapolation": {
+        "enabled": true,
+        "maxDistanceKm": 1.5,
+        "comment": "GBR1 ~1km cells: max 1.5km allows neighboring cell extrapolation (0.5km to edge + 1km cell width)"
+      },
+      "variables": [
+        {
+          "id": "temp",
+          "name": "Temperature",
+          "longName": "Temperature",
+          "units": "degrees C",
+          "depthDependent": true,
+          "description": "Water temperature"
+        },
+        {
+          "id": "salt",
+          "name": "Salinity",
+          "longName": "Salinity",
+          "units": "PSU",
+          "depthDependent": true,
+          "description": "Salinity"
+        },
+        {
+          "id": "u",
+          "name": "Eastward Current",
+          "longName": "Eastward current",
+          "units": "m s-1",
+          "depthDependent": true,
+          "description": "Eastward (u) component of current velocity"
+        },
+        {
+          "id": "v",
+          "name": "Northward Current",
+          "longName": "Northward current",
+          "units": "m s-1",
+          "depthDependent": true,
+          "description": "Northward (v) component of current velocity"
+        },
+        {
+          "id": "eta",
+          "name": "Sea Level",
+          "longName": "Sea surface elevation",
+          "units": "m",
+          "depthDependent": false,
+          "description": "Sea surface elevation relative to mean sea level"
+        }
+      ]
+    }
+  ]
+}

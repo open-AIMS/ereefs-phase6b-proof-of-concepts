@@ -2,7 +2,7 @@
 
 **Part of:** [eReefs Data Extraction Tool Specification](00-index.md)  
 **Status:** Draft  
-**Last Updated:** February 5, 2026
+**Last Updated:** February 6, 2026
 
 ---
 
@@ -389,7 +389,7 @@ https://thredds.nci.org.au/thredds/dodsC/fx3/model_data/gbr1_2.0.ncml.ascii?lati
   },
   "extrapolation": {
     "enabled": true,
-    "maxDistancePixels": 1,
+    "maxDistanceKm": 6,
     "method": "idw",
     "maxContributingCells": 4
   }
@@ -420,7 +420,7 @@ https://thredds.nci.org.au/thredds/dodsC/fx3/model_data/gbr1_2.0.ncml.ascii?lati
 | `bounds.minLon` | number | No | Minimum longitude (optional, for fast pre-checks/UI) |
 | `bounds.maxLon` | number | No | Maximum longitude (optional, for fast pre-checks/UI) |
 | `extrapolation.enabled` | boolean | Yes | Whether extrapolation is allowed for this model |
-| `extrapolation.maxDistancePixels` | number | Yes | Maximum extrapolation distance in grid cells (~1) |
+| `extrapolation.maxDistanceKm` | number | Yes | Maximum extrapolation distance in kilometers (model-specific, accounts for cell width) |
 | `extrapolation.method` | string | Yes | Extrapolation method: `idw` (inverse distance weighting) |
 | `extrapolation.maxContributingCells` | number | Yes | Max cells to use for IDW |
 

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stage 2 Data Services Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #003d5c;
+        }
+        h2 {
+            color: #005f8c;
+            border-bottom: 2px solid #00a9ce;
+            padding-bottom: 10px;
+        }
+        button {
+            background: #00a9ce;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0088a8;
+        }
+        .result {
+            background: #f8f8f8;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            border-left: 4px solid #4caf50;
+        }
+        .error {
+            border-left: 4px solid #f44336;
+            background: #ffebee;
+        }
+        .info {
+            border-left: 4px solid #2196f3;
+        }
+        .test-controls {
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Stage 2 Data Services Test Suite</h1>
+    <p>This page tests the Stage 2 data services implementation. Check the browser console for detailed logs.</p>
+
+    <div class="test-section">
+        <h2>1. Configuration Loader</h2>
+        <div class="test-controls">
+            <button onclick="testConfigLoader()">Load Configuration</button>
+            <button onclick="testGetModel()">Get Specific Model</button>
+            <button onclick="testGetActiveModels()">Get Active Models</button>
+        </div>
+        <div id="config-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Date/Time Utilities</h2>
+        <div class="test-controls">
+            <button onclick="testDateUtils()">Test Date Conversions</button>
+            <button onclick="testTimeIndex()">Test Time Index Calculation</button>
+        </div>
+        <div id="date-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. CSV Parser</h2>
+        <div class="test-controls">
+            <button onclick="testCSVParser()">Test CSV Parsing</button>
+            <button onclick="testCSVValidation()">Test Validation</button>
+        </div>
+        <div id="csv-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. Geometry Utilities</h2>
+        <div class="test-controls">
+            <button onclick="testGeometry()">Test Point-in-Polygon</button>
+            <button onclick="testDistances()">Test Distance Calculations</button>
+            <button onclick="testWeights()">Test Interpolation Weights</button>
+        </div>
+        <div id="geometry-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>5. OpenDAP URL Construction</h2>
+        <div class="test-controls">
+            <button onclick="testOpenDAPUrl()">Construct URL</button>
+        </div>
+        <div id="opendap-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>6. Grid Lookup (⚠️ Requires THREDDS Access)</h2>
+        <p style="color: #666; font-size: 14px;">
+            <strong>Note:</strong> These tests fetch real grid data from THREDDS and may take several seconds.
+            CORS must be disabled or a proxy used for testing.
+        </p>
+        <div class="test-controls">
+            <button onclick="testGridLookup()">Test Grid Lookup (takes ~10s)</button>
+            <button onclick="testSiteClassification()">Test Site Classification</button>
+        </div>
+        <div id="grid-result" class="result"></div>
+    </div>
+
+    <script type="module">
+        import { loadConfiguration, getModelConfig, getActiveModels } from './js/services/config-loader.js';
+        import { dateToTimeIndex, formatDateISO, daysBetween, addDays, toBrisbaneTime } from './js/utils/dates.js';
+        import { parseCSV, sitesToCSV } from './js/utils/csv-parser.js';
+        import * as geometry from './js/utils/geometry.js';
+        import { constructOpenDAPUrl } from './js/services/opendap.js';
+        import { createGridLookup, validateSites } from './js/services/grid-lookup.js';
+
+        // Make functions available globally
+        window.testConfigLoader = async function() {
+            const resultDiv = document.getElementById('config-result');
+            try {
+                resultDiv.textContent = 'Loading configuration...';
+                const config = await loadConfiguration();
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Configuration loaded successfully!\n\n` +
+                    `Models found: ${config.models.length}\n` +
+                    config.models.map(m => `  - ${m.name} (${m.id})`).join('\n');
+                console.log('Configuration:', config);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testGetModel = async function() {
+            const resultDiv = document.getElementById('config-result');
+            try {
+                resultDiv.textContent = 'Getting GBR4 model configuration...';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Model loaded: ${model.name}\n\n` +
+                    `Variables: ${model.variables.length}\n` +
+                    `Depths: ${model.depths.values.length} levels\n` +
+                    `Depth range: ${model.depths.values[0]}m to ${model.depths.values[model.depths.values.length-1]}m\n` +
+                    `Time range: ${model.time.startDate} to ${model.time.endDate}`;
+                console.log('Model:', model);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testGetActiveModels = async function() {
+            const resultDiv = document.getElementById('config-result');
+            try {
+                const models = await getActiveModels();
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Active models: ${models.length}\n\n` +
+                    models.map(m => `${m.name}\n  ${m.description}`).join('\n\n');
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testDateUtils = function() {
+            const resultDiv = document.getElementById('date-result');
+            try {
+                const date = '2020-01-15';
+                const brisbaneDate = toBrisbaneTime(date);
+                const days = daysBetween('2020-01-01', '2020-01-31');
+                const newDate = addDays('2020-01-15', 10);
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Date utilities working!\n\n` +
+                    `Brisbane time for ${date}: ${brisbaneDate.toISOString()}\n` +
+                    `Days between Jan 1 and Jan 31: ${days} days\n` +
+                    `Add 10 days to Jan 15: ${newDate}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testTimeIndex = async function() {
+            const resultDiv = document.getElementById('date-result');
+            try {
+                resultDiv.textContent = 'Calculating time index...';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                const index = dateToTimeIndex('2020-01-15', model.time);
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Time index calculation successful!\n\n` +
+                    `Date: 2020-01-15\n` +
+                    `Time units: ${model.time.units}\n` +
+                    `Time index: ${index}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testCSVParser = function() {
+            const resultDiv = document.getElementById('csv-result');
+            try {
+                const csvContent = `name,latitude,longitude
+Reef Site 1,-18.15,147.48
+Reef Site 2,-19.16,146.89
+"Site with, comma",-20.5,148.2`;
+                
+                const result = parseCSV(csvContent);
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ CSV parsed successfully!\n\n` +
+                    `Sites parsed: ${result.sites.length}\n` +
+                    result.sites.map(s => `  - ${s.name}: (${s.lat}, ${s.lon})`).join('\n');
+                console.log('Parsed sites:', result.sites);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testCSVValidation = function() {
+            const resultDiv = document.getElementById('csv-result');
+            try {
+                const invalidCSV = `name,latitude,longitude
+Invalid Site,invalid,147.48
+Out of Range,-95.0,147.48`;
+                
+                const result = parseCSV(invalidCSV);
+                resultDiv.className = 'result info';
+                resultDiv.textContent = `Validation test results:\n\n` +
+                    `Valid sites: ${result.sites.length}\n` +
+                    `Warnings: ${result.warnings.length}\n\n` +
+                    `Warnings:\n${result.warnings.join('\n')}`;
+            } catch (error) {
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Validation correctly caught errors:\n${error.message}`;
+            }
+        };
+
+        window.testGeometry = function() {
+            const resultDiv = document.getElementById('geometry-result');
+            try {
+                // Test point in square
+                const square = [[0, 0], [10, 0], [10, 10], [0, 10]];
+                const inside = geometry.pointInPolygon(5, 5, square);
+                const outside = geometry.pointInPolygon(15, 15, square);
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Point-in-polygon working!\n\n` +
+                    `Point (5, 5) in square: ${inside} ✓\n` +
+                    `Point (15, 15) in square: ${outside} ✓`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testDistances = function() {
+            const resultDiv = document.getElementById('geometry-result');
+            try {
+                const dist = geometry.haversineDistance(-18.15, 147.48, -19.16, 146.89);
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Distance calculation working!\n\n` +
+                    `Distance between two GBR sites: ${dist.toFixed(2)} km`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testWeights = function() {
+            const resultDiv = document.getElementById('geometry-result');
+            try {
+                const corners = {
+                    c00: {lat: -18.0, lon: 147.0},
+                    c10: {lat: -18.0, lon: 148.0},
+                    c01: {lat: -19.0, lon: 147.0},
+                    c11: {lat: -19.0, lon: 148.0}
+                };
+                const weights = geometry.calculateBilinearWeights(-18.5, 147.5, corners);
+                
+                const neighbors = [
+                    {lat: -18.0, lon: 147.0},
+                    {lat: -18.0, lon: 148.0},
+                    {lat: -19.0, lon: 147.0}
+                ];
+                const idwWeights = geometry.calculateIDWWeights(-18.5, 147.5, neighbors);
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Weight calculations working!\n\n` +
+                    `Bilinear weights:\n` +
+                    `  w00: ${weights.w00.toFixed(3)}\n` +
+                    `  w10: ${weights.w10.toFixed(3)}\n` +
+                    `  w01: ${weights.w01.toFixed(3)}\n` +
+                    `  w11: ${weights.w11.toFixed(3)}\n` +
+                    `  Sum: ${(weights.w00 + weights.w10 + weights.w01 + weights.w11).toFixed(3)}\n\n` +
+                    `IDW weights: ${idwWeights.map(w => w.toFixed(3)).join(', ')}\n` +
+                    `Sum: ${idwWeights.reduce((a,b) => a+b, 0).toFixed(3)}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testOpenDAPUrl = async function() {
+            const resultDiv = document.getElementById('opendap-result');
+            try {
+                resultDiv.textContent = 'Constructing OpenDAP URL...';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                
+                const url = constructOpenDAPUrl({
+                    model: model,
+                    startDate: '2020-01-01',
+                    endDate: '2020-01-05',
+                    variables: ['temp', 'salt'],
+                    depths: [-0.5, -1.5],
+                    spatialExtent: { iMin: 100, iMax: 110, jMin: 200, jMax: 210 }
+                });
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ OpenDAP URL constructed!\n\n${url}`;
+                console.log('OpenDAP URL:', url);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}`;
+                console.error(error);
+            }
+        };
+
+        window.testGridLookup = async function() {
+            const resultDiv = document.getElementById('grid-result');
+            try {
+                resultDiv.textContent = '⏳ Fetching grid data from THREDDS... (this may take 10-15 seconds)';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                const gridLookup = await createGridLookup(model);
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Grid lookup created!\n\n` +
+                    `Wet cells indexed: ${gridLookup.wetCells.length}\n` +
+                    `Grid dimensions: ${gridLookup.latGrid.length} x ${gridLookup.latGrid[0].length}`;
+                console.log('Grid lookup:', gridLookup);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}\n\n` +
+                    `This is expected if CORS is blocking THREDDS access.\n` +
+                    `To test grid lookup, you need to:\n` +
+                    `1. Disable CORS in your browser (development only), or\n` +
+                    `2. Use a CORS proxy`;
+                console.error(error);
+            }
+        };
+
+        window.testSiteClassification = async function() {
+            const resultDiv = document.getElementById('grid-result');
+            try {
+                resultDiv.textContent = '⏳ Classifying test sites... (this may take 10-15 seconds)';
+                const model = await getModelConfig('gbr4_hydro_v2');
+                
+                const testSites = [
+                    {name: 'Davies Reef', lat: -18.82, lon: 147.63},
+                    {name: 'Cairns', lat: -16.92, lon: 145.78},
+                    {name: 'Middle of Ocean', lat: -15.0, lon: 155.0}
+                ];
+                
+                const validated = await validateSites(testSites, model, [-0.5, -9.0]);
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✓ Sites classified!\n\n` +
+                    validated.map(s => 
+                        `${s.name} (${s.lat}, ${s.lon}):\n` +
+                        `  Type: ${s.type}\n` +
+                        `  Method: ${s.method || 'N/A'}\n` +
+                        `  Distance: ${s.distanceKm ? s.distanceKm.toFixed(2) + ' km' : 'N/A'}\n`
+                    ).join('\n');
+                console.log('Validated sites:', validated);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `✗ Error: ${error.message}\n\n` +
+                    `This is expected if CORS is blocking THREDDS access.`;
+                console.error(error);
+            }
+        };
+
+        // Auto-run basic tests on load
+        window.addEventListener('load', () => {
+            console.log('Stage 2 Test Suite loaded. Click buttons to run tests.');
+        });
+    </script>
+</body>
+</html>

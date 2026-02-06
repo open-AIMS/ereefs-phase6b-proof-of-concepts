@@ -1,0 +1,192 @@
+/**
+ * Date and Time Utilities
+ * 
+ * Handles time zone conversions and time index calculations.
+ * All eReefs models use Australia/Brisbane timezone (UTC+10, no DST).
+ * 
+ * See specs/04-data-processing.md for time handling details.
+ */
+
+/**
+ * Brisbane timezone offset (UTC+10, no DST)
+ */
+const BRISBANE_OFFSET_HOURS = 10;
+const BRISBANE_OFFSET_MS = BRISBANE_OFFSET_HOURS * 60 * 60 * 1000;
+
+/**
+ * Convert a date string to Brisbane time
+ * @param {string} dateStr - Date string in ISO format (e.g., "2020-01-15")
+ * @returns {Date} Date object in Brisbane timezone
+ */
+export function toBrisbaneTime(dateStr) {
+    // Parse as Brisbane local time
+    // Add timezone offset to ensure correct interpretation
+    const date = new Date(dateStr + 'T00:00:00+10:00');
+    return date;
+}
+
+/**
+ * Calculate time index for OpenDAP request
+ * @param {string} dateStr - Date string in ISO format (e.g., "2020-01-15")
+ * @param {Object} modelTimeConfig - Model time configuration from config
+ * @returns {number} Time index for OpenDAP request
+ */
+export function dateToTimeIndex(dateStr, modelTimeConfig) {
+    // Parse the base date from time units (e.g., "hours since 1990-01-01 00:00:00")
+    const unitsMatch = modelTimeConfig.units.match(/(\w+)\s+since\s+(.+)/);
+    
+    if (!unitsMatch) {
+        throw new Error(`Invalid time units format: ${modelTimeConfig.units}`);
+    }
+    
+    const [, unit, baseDateStr] = unitsMatch;
+    
+    // Parse base date in Brisbane time
+    const baseDate = new Date(baseDateStr.replace(' ', 'T') + '+10:00');
+    const targetDate = toBrisbaneTime(dateStr);
+    
+    // Calculate difference
+    const diffMs = targetDate - baseDate;
+    
+    // Convert to appropriate units
+    switch (unit.toLowerCase()) {
+        case 'hours':
+            return Math.floor(diffMs / (1000 * 60 * 60));
+        case 'days':
+            return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        case 'seconds':
+            return Math.floor(diffMs / 1000);
+        default:
+            throw new Error(`Unsupported time unit: ${unit}`);
+    }
+}
+
+/**
+ * Convert time index back to date string
+ * @param {number} timeIndex - Time index from model
+ * @param {Object} modelTimeConfig - Model time configuration
+ * @returns {string} ISO date string
+ */
+export function timeIndexToDate(timeIndex, modelTimeConfig) {
+    const unitsMatch = modelTimeConfig.units.match(/(\w+)\s+since\s+(.+)/);
+    
+    if (!unitsMatch) {
+        throw new Error(`Invalid time units format: ${modelTimeConfig.units}`);
+    }
+    
+    const [, unit, baseDateStr] = unitsMatch;
+    const baseDate = new Date(baseDateStr.replace(' ', 'T') + '+10:00');
+    
+    let offsetMs;
+    switch (unit.toLowerCase()) {
+        case 'hours':
+            offsetMs = timeIndex * 60 * 60 * 1000;
+            break;
+        case 'days':
+            offsetMs = timeIndex * 24 * 60 * 60 * 1000;
+            break;
+        case 'seconds':
+            offsetMs = timeIndex * 1000;
+            break;
+        default:
+            throw new Error(`Unsupported time unit: ${unit}`);
+    }
+    
+    const resultDate = new Date(baseDate.getTime() + offsetMs);
+    return formatDateISO(resultDate);
+}
+
+/**
+ * Format a Date object as ISO date string (YYYY-MM-DD)
+ * @param {Date} date - Date object
+ * @returns {string} ISO date string
+ */
+export function formatDateISO(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * Format a Date object as ISO datetime string with Brisbane timezone
+ * @param {Date} date - Date object
+ * @returns {string} ISO datetime string (e.g., "2020-01-15T14:30:00+10:00")
+ */
+export function formatDateTimeISO(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}+10:00`;
+}
+
+/**
+ * Calculate number of days between two dates
+ * @param {string} startDate - Start date (ISO format)
+ * @param {string} endDate - End date (ISO format)
+ * @returns {number} Number of days (inclusive)
+ */
+export function daysBetween(startDate, endDate) {
+    const start = toBrisbaneTime(startDate);
+    const end = toBrisbaneTime(endDate);
+    const diffMs = end - start;
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    return diffDays + 1; // Inclusive of both start and end date
+}
+
+/**
+ * Add days to a date
+ * @param {string} dateStr - Date string (ISO format)
+ * @param {number} days - Number of days to add
+ * @returns {string} New date string (ISO format)
+ */
+export function addDays(dateStr, days) {
+    const date = toBrisbaneTime(dateStr);
+    date.setDate(date.getDate() + days);
+    return formatDateISO(date);
+}
+
+/**
+ * Validate date is within model time range
+ * @param {string} dateStr - Date string to validate
+ * @param {Object} modelTimeConfig - Model time configuration
+ * @returns {boolean} True if date is valid
+ */
+export function isDateInRange(dateStr, modelTimeConfig) {
+    const date = toBrisbaneTime(dateStr);
+    const startDate = toBrisbaneTime(modelTimeConfig.startDate);
+    const endDate = toBrisbaneTime(modelTimeConfig.endDate);
+    
+    return date >= startDate && date <= endDate;
+}
+
+/**
+ * Get current date in Brisbane timezone
+ * @returns {string} ISO date string
+ */
+export function getCurrentDateBrisbane() {
+    const now = new Date();
+    // Adjust to Brisbane time
+    const brisbaneTime = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + BRISBANE_OFFSET_MS);
+    return formatDateISO(brisbaneTime);
+}
+
+/**
+ * Parse date from various formats
+ * @param {string} dateStr - Date string in various formats
+ * @returns {string} Normalized ISO date string
+ */
+export function parseDate(dateStr) {
+    // Try to parse the date
+    const date = new Date(dateStr);
+    
+    if (isNaN(date.getTime())) {
+        throw new Error(`Invalid date: ${dateStr}`);
+    }
+    
+    return formatDateISO(date);
+}

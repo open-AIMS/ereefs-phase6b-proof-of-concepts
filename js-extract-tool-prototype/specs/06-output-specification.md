@@ -29,7 +29,7 @@ For data at the model's native temporal resolution (hourly snapshots or daily sn
 
 | Column | Type | Description | Format |
 |--------|------|-------------|--------|
-| `datetime` | String | ISO 8601 timestamp of the observation | `2019-01-01T00:00` |
+| `datetime` | String | ISO 8601 timestamp of the observation | `2019-01-01T10:00+10:00` |
 | `variable` | String | Variable identifier from model configuration | `temp`, `salt` |
 | `depth` | String | Depth value in metres. Empty string for non-depth-dependent variables | `-2.35`, `` (empty) |
 | `site_name` | String | User-provided site name from imported CSV | `Myrmidon Reef` |
@@ -45,8 +45,8 @@ When temporal aggregation is selected, the time representation changes to a peri
 
 | Column | Type | Description | Format |
 |--------|------|-------------|--------|
-| `start_datetime` | String | ISO 8601 timestamp of aggregation period start | `2019-01-01T00:00` |
-| `end_datetime` | String | ISO 8601 timestamp of aggregation period end | `2019-01-01T23:00` |
+| `start_datetime` | String | ISO 8601 timestamp of aggregation period start | `2019-01-01T10:00+10:00` |
+| `end_datetime` | String | ISO 8601 timestamp of aggregation period end | `2019-01-02T09:00+10:00` |
 | `variable` | String | Variable identifier from model configuration | `temp`, `salt` |
 | `depth` | String | Depth value in metres. Empty string for non-depth-dependent variables | `-2.35`, `` (empty) |
 | `site_name` | String | User-provided site name from imported CSV | `Myrmidon Reef` |
@@ -69,9 +69,8 @@ Native resolution data represents instantaneous snapshots at each timestamp:
 
 ```csv
 datetime,variable,depth,site_name,latitude,longitude,value,distance_km,interpolation
-2019-01-01T00:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.4321,0.42,nearest
-2019-01-01T01:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.4187,0.42,nearest
-2019-01-01T02:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.4098,0.42,nearest
+2019-01-01T10:00+10:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.4321,0.42,nearest
+2019-01-01T11:00+10:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.4187,0.42,nearest
 ```
 
 ### 1.5 Example: Daily Aggregation
@@ -80,9 +79,8 @@ Daily aggregation shows the period bounds explicitly:
 
 ```csv
 start_datetime,end_datetime,variable,depth,site_name,latitude,longitude,mean,min,max,distance_km,interpolation
-2019-01-01T00:00,2019-01-01T23:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.4254,24.8901,26.0123,0.42,nearest
-2019-01-02T00:00,2019-01-02T23:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.5102,25.1234,25.9876,0.42,nearest
-2019-01-03T00:00,2019-01-03T23:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.6011,25.2345,26.1234,0.42,nearest
+2019-01-01T10:00+10:00,2019-01-02T09:00+10:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.4254,24.8901,26.0123,0.42,nearest
+2019-01-02T10:00+10:00,2019-01-03T09:00+10:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.5102,25.1234,25.9876,0.42,nearest
 ```
 
 ### 1.6 Example: Monthly Aggregation
@@ -91,9 +89,8 @@ Monthly aggregation handles variable month lengths unambiguously:
 
 ```csv
 start_datetime,end_datetime,variable,depth,site_name,latitude,longitude,mean,distance_km,interpolation
-2019-01-01T00:00,2019-01-31T23:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.6721,0.42,nearest
-2019-02-01T00:00,2019-02-28T23:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,26.1234,0.42,nearest
-2019-03-01T00:00,2019-03-31T23:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.8765,0.42,nearest
+2019-01-01T10:00+10:00,2019-02-01T09:00+10:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,25.6721,0.42,nearest
+2019-02-01T10:00+10:00,2019-03-01T09:00+10:00,temp,-2.35,Myrmidon Reef,-18.265599,147.389028,26.1234,0.42,nearest
 ```
 
 ### 1.7 Numeric Precision
@@ -268,7 +265,7 @@ JSON format for machine readability.
   "conventions": {
     "nanRepresentation": "empty cell",
     "timezone": "Australia/Brisbane",
-    "depthConvention": "negative values indicate depth below surface",
+    "depthConvention": "negative values indicate depth below surface (e.g., -10 = 10m deep)",
     "csvFormat": "long format (tidy data)",
     "numericPrecision": {
       "coordinates": "6 decimal places",

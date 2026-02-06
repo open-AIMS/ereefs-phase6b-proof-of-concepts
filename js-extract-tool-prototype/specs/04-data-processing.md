@@ -2,7 +2,7 @@
 
 **Part of:** [eReefs Data Extraction Tool Specification](00-index.md)  
 **Status:** Draft  
-**Last Updated:** February 5, 2026
+**Last Updated:** February 6, 2026
 
 ---
 
@@ -283,9 +283,26 @@ Grid lookup uses lat/lon and bathymetry (`botz`) grids fetched directly from THR
 
 | `botz` Value | Cell Type | Can Request Data? |
 |--------------|-----------|-------------------|
-| Valid depth (e.g., -20.5) | Wet cell | Yes, up to `botz` depth |
-| -99.0 | Dry cell (land) | No - candidate for extrapolation |
-| NaN (lat/lon) | Outside grid | No - outside model domain |
+| Positive (e.g., 16.8, 4000.0) | Wet cell | Yes, if requested depth < botz |
+| -99.0 | Dry cell (land) or outside model | No - candidate for extrapolation |
+| NaN | Edge of grid (outside domain) | No - outside model domain |
+
+**Note:** `botz` represents seafloor depth (positive values in meters). Larger positive values = deeper water. Land cells and cells outside the model domain are marked as -99.0.
+
+**Depth Sign Conventions:**
+
+The model uses **different sign conventions** for different purposes:
+
+* **`botz` (seafloor depth):** POSITIVE values (e.g., 16.8m, 4000.0m)
+  - This is the bathymetry - how deep the water is at each cell
+  - Example: botz = 50.0 means seafloor is 50 meters below surface
+  
+* **Depth coordinates (`zc` values):** NEGATIVE values (e.g., -10.0m, -50.0m)
+  - These are the depths at which variables are measured
+  - Example: -10.0 means 10 meters below surface
+  - User selects from these negative values in the UI
+
+* **Validation:** When user requests depth -50m at a site where botz = 30.0, this is invalid (requesting 50m deep at a location only 30m deep)
 
 **Validation Behavior:**
 * The UI is **advisory only**.
@@ -296,16 +313,18 @@ Grid lookup uses lat/lon and bathymetry (`botz`) grids fetched directly from THR
 **Algorithm:**
 
 1. Fetch latitude, longitude, and botz grids from THREDDS (~3-4 seconds for GBR1)
-2. Build KD-tree index on **wet cell centers only** (where botz ≠ -99.0 and not NaN)
+2. Build spatial index on **wet cell centers only** (where botz ≠ -99.0 and not NaN)
 3. For each site:
-   a. Find nearest cell in KD-tree
-   b. Check if site is inside that cell (point-in-polygon)
+   a. Find nearest wet cells (check multiple, not just closest)
+   b. Check if site is inside any nearby wet cell (point-in-polygon)
    c. If inside wet cell: classify as `inside`, record `botz` as max valid depth
-   d. If inside dry cell (botz = -99.0): check distance to nearest wet cell
-   e. If within `maxDistancePixels` of wet cell: classify as `extrapolate`
+   d. If not inside but on land: check distance to nearest wet cell (km, not pixels)
+   e. If within model's `maxDistanceKm`: classify as `extrapolate`
    f. If outside grid or too far from wet cells: classify as `outside`
 
-**Pseudocode (Pixel-based):**
+**Note:** Distance is measured in kilometers using haversine formula, not grid pixels, to handle variable-resolution curvilinear grids.
+
+**Pseudocode:**
 
 ```javascript
 class GridLookup {
@@ -341,17 +360,17 @@ class GridLookup {
         this.index = new KDBush(points.length / 2, ...);
     }
     
-    classifyPoint(lat, lon, requestedDepths, maxExtrapolationPixels = 1) {
-        // Find nearest wet cells
-        const nearest = this.findNearestWetCells(lat, lon, 4);
+    classifyPoint(lat, lon, requestedDepths) {
+        // Find nearest wet cells (check multiple for containment)
+        const nearest = this.findNearestWetCells(lat, lon, 10);
         if (nearest.length === 0) {
             return { type: 'outside', reason: 'No wet cells found nearby' };
         }
         
-        const closestWetCell = nearest[0];
-        
-        // Check if point is inside the closest wet cell
-        if (this.pointInCell(lat, lon, closestWetCell.corners)) {
+        // Check if point is inside ANY nearby wet cell (not just closest)
+        // Cell center distance doesn't guarantee containment
+        for (const cell of nearest) {
+            if (this.pointInCell(lat, lon, cell.corners)) {
             // Validate requested depths against botz
             const maxValidDepth = Math.abs(closestWetCell.botz);
             const depthWarnings = requestedDepths
@@ -370,36 +389,30 @@ class GridLookup {
         
         // Point is not inside a wet cell - check if it's on land
         const containingCell = this.findContainingCell(lat, lon);
+        const closestWetCell = nearest[0];
         
         if (containingCell && this.botzGrid[containingCell.j][containingCell.i] === this.landValue) {
-            // Point is on land - check distance to nearest wet cell
-            const distancePixels = this.distanceInPixels(lat, lon, closestWetCell);
+            // Point is on land - check distance to nearest wet cell (km)
+            const distanceKm = this.haversineDistance(lat, lon, closestWetCell.lat, closestWetCell.lon);
             
-            if (distancePixels <= maxExtrapolationPixels) {
+            if (distanceKm <= this.maxExtrapolationKm) {
                 return {
                     type: 'extrapolate',
                     nearestCells: nearest.slice(0, 4),
                     weights: this.calculateIDWWeights(lat, lon, nearest),
                     method: 'idw',
-                    distancePixels,
-                    botz: closestWetCell.botz,  // Use nearest wet cell's depth
-                    warning: `Site is on land, ~${distancePixels.toFixed(1)} pixels from water`
+                    distanceKm,
+                    botz: closestWetCell.botz,
+                    warning: `Site is on land, ${distanceKm.toFixed(2)} km from water`
                 };
             }
         }
         
         return { 
             type: 'outside', 
-            distancePixels: this.distanceInPixels(lat, lon, closestWetCell),
-            reason: 'Too far from wet cells for extrapolation'
+            distanceKm: this.haversineDistance(lat, lon, closestWetCell.lat, closestWetCell.lon),
+            reason: `Too far from wet cells (max: ${this.maxExtrapolationKm} km)`
         };
-    }
-    
-    distanceInPixels(lat, lon, cell) {
-        // Approximate pixel distance using grid spacing
-        const avgPixelSizeDeg = 0.01;  // ~1km for GBR1
-        const distDeg = Math.sqrt((lat - cell.lat)**2 + (lon - cell.lon)**2);
-        return distDeg / avgPixelSizeDeg;
     }
 }
 ```
@@ -466,7 +479,7 @@ Users select interpolation method in Step 3:
 
 ### 4.2 Extrapolation for Nearshore Sites
 
-Sites that fall in land/excluded cells but are within 5km of valid data can use extrapolation:
+Sites that fall in land/excluded cells but are near valid data can use extrapolation:
 
 | Method | Description | When Used |
 |--------|-------------|----------|
@@ -478,8 +491,11 @@ Sites that fall in land/excluded cells but are within 5km of valid data can use 
 * If disabled: Extrapolated sites return NaN
 
 **Distance Limit:**
-* Maximum extrapolation distance: 5 km (configurable per model)
-* Sites beyond this distance are classified as `outside`
+* Maximum extrapolation distance is **model-specific** (configured per model)
+* GBR4 (~4km cells): 6 km threshold
+* GBR1 (~1km cells): 1.5 km threshold
+* Distance accounts for cell width plus reasonable nearshore buffer
+* Sites beyond threshold are classified as `outside`
 
 ### 4.3 Default Behaviour
 
@@ -690,7 +706,7 @@ OpenDAP ASCII request format:
 **Example:**
 
 ```
-https://thredds.nci.org.au/thredds/dodsC/fx3/gbr1_2.0/gbr1_simple_2014-12.nc.ascii?
+https://thredds.nci.org.au/thredds/dodsC/fx3/GBR4_H4p0_ABARRAr2_OBRAN2020_FG2Gv3_Dhnd.ncml.ascii?
   temp[0:23][5][320][450],
   salt[0:23][5][320][450]
 ```
@@ -781,13 +797,17 @@ temp.temp[24][1][1][1]
 [0][0][0], 25.432, 25.401, 25.389, ...
 ```
 
+**Important:** N-dimensional arrays are represented with **N-1 bracket indices** per line. The last dimension is comma-separated values. For example:
+- 2D array `[j][i]`: Line format is `[j], value1, value2, ...` (1 index + values)
+- 4D array `[t][k][j][i]`: Line format is `[t][k][j], value1, value2, ...` (3 indices + values)
+
 **Parsing Algorithm:**
 
 1. Split response into metadata and data sections (delimiter: `---`)
 2. Parse data section:
    * Extract variable name
    * Extract dimensions
-   * Parse array values
+   * Parse array values (flexible regex handles any dimension count)
 3. Match values to time steps, depths, and sites
 4. Store in chunk structure
 

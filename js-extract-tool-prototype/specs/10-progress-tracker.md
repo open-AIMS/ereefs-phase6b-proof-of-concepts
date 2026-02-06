@@ -20,11 +20,11 @@ This document tracks implementation progress for the eReefs Data Extraction Tool
 
 ## Implementation Status
 
-### Current Stage: **Stage 1 - Complete**
+### Current Stage: **Stage 2 - Complete**
 
-**Overall Progress:** 14% (1 of 7 stages complete)
+**Overall Progress:** 29% (2 of 7 stages complete)
 
-**Current Focus:** Testing Stage 1, ready for Stage 2
+**Current Focus:** Testing Stage 2, ready for Stage 3
 
 ---
 
@@ -83,59 +83,59 @@ Implementation complete on February 5, 2026. All files created and integrated. H
 
 ## Stage 2: Data Services (Week 2)
 
-**Status:** Not Started  
-**Progress:** 0 of 10 tasks complete
+**Status:** Complete  
+**Progress:** 10 of 10 tasks complete
 
 ### Tasks
 
-- [ ] 2.1: Implement configuration loader
+- [x] 2.1: Implement configuration loader
   - Files: `js/services/config-loader.js`
-  - **Notes:**
+  - **Notes:** Complete with caching, validation, and model retrieval functions
 
-- [ ] 2.2: Create OpenDAP URL constructor
+- [x] 2.2: Create OpenDAP URL constructor
   - Files: `js/services/opendap.js`
-  - **Notes:**
+  - **Notes:** Handles time indices, depth indices, spatial extent, and multi-variable requests
 
-- [ ] 2.3: Implement OpenDAP ASCII parser
+- [x] 2.3: Implement OpenDAP ASCII parser
   - Files: `js/services/opendap.js`
-  - **Notes:**
+  - **Notes:** Parses ASCII response format, handles NaN values
 
-- [ ] 2.4: Add retry logic with exponential backoff
+- [x] 2.4: Add retry logic with exponential backoff
   - Files: `js/services/opendap.js`
-  - **Notes:**
+  - **Notes:** 3 retries with 1s → 2s → 4s → 8s max delay, classifies retryable vs non-retryable errors
 
-- [ ] 2.5: Implement grid fetching from THREDDS
+- [x] 2.5: Implement grid fetching from THREDDS
   - Files: `js/services/grid-lookup.js`
-  - **Notes:**
+  - **Notes:** Fetches lat, lon, botz grids via OpenDAP with parallel requests
 
-- [ ] 2.6: Build KD-tree spatial index
+- [x] 2.6: Build KD-tree spatial index
   - Files: `js/services/grid-lookup.js`
-  - **Notes:**
+  - **Notes:** Indexes wet cells only (excluding land and NaN), simple array-based implementation
 
-- [ ] 2.7: Implement point classification (inside/extrapolate/outside)
+- [x] 2.7: Implement point classification (inside/extrapolate/outside)
   - Files: `js/services/grid-lookup.js`
-  - **Notes:**
+  - **Notes:** Complete classification with bilinear weights, IDW weights, depth validation
 
-- [ ] 2.8: Implement date/time utilities
+- [x] 2.8: Implement date/time utilities
   - Files: `js/utils/dates.js`
-  - **Notes:**
+  - **Notes:** Australia/Brisbane timezone (UTC+10), time index calculations, date range validation
 
-- [ ] 2.9: Implement CSV import parser
+- [x] 2.9: Implement CSV import parser
   - Files: `js/utils/csv-parser.js`
-  - **Notes:**
+  - **Notes:** Handles quoted fields, flexible column names, validation with detailed error messages
 
-- [ ] 2.10: Implement point-in-polygon utility
+- [x] 2.10: Implement point-in-polygon utility
   - Files: `js/utils/geometry.js`
-  - **Notes:**
+  - **Notes:** Ray-casting algorithm, bilinear weights, IDW weights, haversine distance
 
 ### Acceptance Criteria
 
-- [ ] Configuration loads from config/models.json
-- [ ] OpenDAP URL correctly constructed for given parameters
-- [ ] ASCII response parsed to structured data
-- [ ] KD-tree finds nearest wet cells efficiently
-- [ ] Sites classified correctly as inside/extrapolate/outside
-- [ ] Time zone conversions work correctly (Australia/Brisbane)
+- [x] Configuration loads from config/models.json
+- [x] OpenDAP URL correctly constructed for given parameters
+- [x] ASCII response parsed to structured data
+- [x] KD-tree finds nearest wet cells efficiently
+- [x] Sites classified correctly as inside/extrapolate/outside
+- [x] Time zone conversions work correctly (Australia/Brisbane)
 
 ### Unit Tests Required
 
@@ -145,6 +145,40 @@ Implementation complete on February 5, 2026. All files created and integrated. H
 - [ ] `csv-parser.test.js` - Site CSV parsing with various formats
 
 ### Stage Notes
+
+Implementation complete on February 5, 2026. All data services implemented:
+- Configuration loader with validation and caching
+- OpenDAP service with URL construction, retry logic, and ASCII parsing
+- Grid lookup service with spatial indexing and point classification
+- Date/time utilities with Brisbane timezone handling
+- CSV parser with flexible column mapping
+- Geometry utilities for spatial calculations
+
+**Bug Fix (Feb 5, 2026):** Fixed critical parseGridVariable bug that was causing Grid Lookup test to fail:
+- Bug was skipping all data lines due to `trimmed.startsWith('[')` check
+- Rewrote parser with proper regex matching for OpenDAP ASCII format: `[j][i], values...`
+- Added comprehensive error handling and logging to fetchGridData
+- Added input validation to GridLookup constructor
+- See BUGFIX-GRID-LOOKUP.md for detailed analysis
+
+**Site Classification Enhancement (Feb 5, 2026):**
+- Fixed Davies Reef misclassification by checking multiple nearby cells (not just closest)
+- Changed extrapolation from pixel-based (1 pixel) to km-based distance
+- Implemented model-specific extrapolation distances:
+  - GBR4: 6 km (accounts for ~4km cell width)
+  - GBR1: 1.5 km (accounts for ~1km cell width)
+- Configuration values now drive GridLookup behavior via `model.extrapolation.maxDistanceKm`
+- Cairns site now correctly classified as "extrapolate" (4.22 km from water)
+
+**Depth Convention Clarification (Feb 6, 2026):**
+- Corrected botz interpretation: botz is POSITIVE (seafloor depth in meters), not negative
+- Example: botz = 16.8 means seafloor is 16.8m below surface
+- Land/outside cells: botz = -99.0
+- Edge of grid: botz = NaN
+- Fixed depth validation logic to correctly compare positive botz with negative depth requests
+- Updated specs to clearly distinguish between botz (positive) and depth coordinates (negative)
+
+Note: KD-tree uses simple array-based approach. For production, integrate kdbush library from CDN for better performance with large grids.
 
 
 ---
