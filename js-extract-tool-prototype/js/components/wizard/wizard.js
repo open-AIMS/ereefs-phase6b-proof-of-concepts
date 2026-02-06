@@ -160,14 +160,18 @@ export function Wizard(container) {
                 }
                 break;
             case 4:
-                if (!steps[4]) {
-                    steps[4] = StepReview(contentContainer, {
-                        onSubmit: handleSubmit
-                    });
-                } else {
-                    contentContainer.appendChild(steps[4]);
-                }
-                nextButton.disabled = false;
+                // Always recreate Step 4 to trigger validation
+                steps[4] = StepReview(contentContainer, {
+                    onSubmit: handleSubmit
+                });
+                
+                // Disable submit button until validation completes
+                nextButton.disabled = true;
+                
+                // Listen for validation complete event
+                steps[4].addEventListener('validationComplete', (e) => {
+                    nextButton.disabled = false;
+                });
                 break;
         }
         
@@ -199,9 +203,13 @@ export function Wizard(container) {
             nextButton.textContent = 'Submitting...';
             
             const wizardData = getState().wizard;
+            const validation = wizardData.validation;
             
             // Import jobs store
             const { createJob } = await import('../../storage/jobs-store.js');
+            
+            // Use validated sites with grid cell data from Step 4 validation
+            const sitesWithCellData = validation?.results || wizardData.sites;
             
             // Create job
             const job = await createJob({
@@ -209,7 +217,18 @@ export function Wizard(container) {
                 modelId: wizardData.model.id,
                 variables: wizardData.variables.map(v => v.id),
                 depths: wizardData.depths,
-                sites: wizardData.sites,
+                sites: sitesWithCellData.map(s => ({
+                    name: s.name,
+                    lat: s.lat,
+                    lon: s.lon,
+                    status: s.status,
+                    cell: s.cell,
+                    nearestCells: s.nearestCells,
+                    weights: s.weights,
+                    method: s.method,
+                    botz: s.botz,
+                    depthWarnings: s.depthWarnings
+                })),
                 startDate: wizardData.dateRange.start,
                 endDate: wizardData.dateRange.end,
                 interpolation: wizardData.interpolation,
@@ -227,7 +246,8 @@ export function Wizard(container) {
                 depths: [],
                 dateRange: { start: null, end: null },
                 interpolation: 'nearest',
-                extrapolation: true
+                extrapolation: true,
+                validation: null
             });
             
             // Navigate to downloads page

@@ -353,36 +353,54 @@ Stage 7: Polish & Testing
 | 4.2 | Implement step indicator component | `js/components/wizard/wizard.js` | 4.1 |
 | 4.3 | **Step 1: Sites** - Map integration | `js/components/wizard/step-sites.js` | Stage 2 |
 | 4.4 | **Step 1: Sites** - CSV import | `js/components/wizard/step-sites.js` | 2.9 |
-| 4.5 | **Step 1: Sites** - Site table with validation | `js/components/wizard/step-sites.js` | 4.3, 4.4 |
-| 4.6 | **Step 2: Variables** - Model selector | `js/components/wizard/step-variables.js` | 2.1 |
-| 4.7 | **Step 2: Variables** - Grid loading and site validation | `js/components/wizard/step-variables.js` | 2.5, 2.7 |
-| 4.7a | **Step 2: Variables** - Store extrapolation sites in state | `js/components/wizard/step-variables.js` | 4.7 |
-| 4.8 | **Step 2: Variables** - Variable checklist | `js/components/wizard/step-variables.js` | 4.6 |
-| 4.9 | **Step 3: Options** - Date range picker | `js/components/wizard/step-options.js` | 2.8 |
-| 4.10 | **Step 3: Options** - Depth selector | `js/components/wizard/step-options.js` | 4.6 |
-| 4.11 | **Step 3: Options** - Interpolation options | `js/components/wizard/step-options.js` | - |
-| 4.11a | **Step 3: Options** - Contextual extrapolation option | `js/components/wizard/step-options.js` | 4.7a |
-| 4.12 | **Step 4: Review** - Summary display | `js/components/wizard/step-review.js` | 4.3-4.11 |
-| 4.13 | **Step 4: Review** - Job submission | `js/components/wizard/step-review.js` | Stage 3 |
+| 4.5 | **Step 1: Sites** - Site table with GBR4 boundary validation | `js/components/wizard/step-sites.js` | 4.3, 4.4 |
+| 4.6 | **Step 2: Variables** - Model selector (cards) | `js/components/wizard/step-variables.js` | 2.1 |
+| 4.7 | **Step 2: Variables** - Variable checklist | `js/components/wizard/step-variables.js` | 4.6 |
+| 4.8 | **Step 3: Options** - Date range picker | `js/components/wizard/step-options.js` | 2.8 |
+| 4.9 | **Step 3: Options** - Depth selector | `js/components/wizard/step-options.js` | 4.6 |
+| 4.10 | **Step 3: Options** - Interpolation options | `js/components/wizard/step-options.js` | - |
+| 4.11 | **Step 3: Options** - Extrapolation option (always enabled) | `js/components/wizard/step-options.js` | - |
+| 4.12 | **Step 4: Review** - Validation map and table | `js/components/wizard/step-review.js` | 2.5, 2.7 |
+| 4.13 | **Step 4: Review** - Site validation with progress | `js/components/wizard/step-review.js` | 4.12 |
+| 4.14 | **Step 4: Review** - Validation caching | `js/components/wizard/step-review.js` | 4.13 |
+| 4.15 | **Step 4: Review** - Summary display | `js/components/wizard/step-review.js` | 4.3-4.11 |
+| 4.16 | **Step 4: Review** - Job submission | `js/components/wizard/step-review.js` | Stage 3, 4.13 |
 
 #### Deliverables
 
 - [ ] Complete 4-step wizard with navigation
-- [ ] Map with site markers and boundary display
+- [ ] Map with site markers and boundary display in Step 1
 - [ ] CSV import with validation
-- [ ] Model-specific variable lists
-- [ ] Depth and date range selection
-- [ ] Job creation on submit
+- [ ] Simplified Step 2 (model selection + variables)
+- [ ] Always-enabled extrapolation option in Step 3
+- [ ] Interactive validation map in Step 4
+- [ ] Paginated validation table in Step 4
+- [ ] Validation caching for performance
+- [ ] Job creation with embedded validation results
 
 #### Acceptance Criteria
 
 ```
 ✓ User can complete full wizard flow
 ✓ Validation prevents invalid progression
-✓ Sites displayed on map with correct classification
-✓ Model selection triggers grid loading with progress indicator
-✓ Job created in IndexedDB on submit
+✓ Step 2 simplified - no grid loading
+✓ Step 4 displays interactive map with color-coded markers
+✓ Site validation runs on Step 4 entry with progress indicator
+✓ Validation results cached and reused on Back/Next
+✓ Job created in IndexedDB with full classification data
 ```
+
+#### Stage Notes
+
+Implementation complete on February 6, 2026. Full 4-step wizard implemented.
+
+**Design Change:** Site validation moved from Step 2 to Step 4 per final design:
+* Step 2 simplified to model selection + variable checklist (no grid loading)
+* Step 3 extrapolation option always enabled (not conditional)
+* Step 4 performs comprehensive validation with interactive map and table
+* Validation caching prevents redundant grid fetches
+
+Key implementation details documented in [10-progress-tracker.md](10-progress-tracker.md) Stage 4 notes.
 
 ---
 
@@ -1108,6 +1126,26 @@ The step indicator should clearly show progress without ambiguity:
 - Avoid replacing numbers with symbols (checkmarks) that may be harder to read
 - Use color and weight to distinguish active/completed/future states
 - Ensure adequate color contrast for accessibility
+
+#### Step 4 Validation Architecture
+
+Site validation in Step 4 uses a comprehensive workflow:
+- **On step entry:** Check validation cache before fetching grids
+- **Progress reporting:** Use requestAnimationFrame batching for batches of 100 sites
+- **Cache key:** Combination of modelId + site hash + depths array
+- **Validation result structure:** Includes full download data (grid indices, weights, method)
+- **No re-validation during download:** Classification computed once in Step 4, stored in job
+
+**Validation map:**
+- Use Leaflet CircleMarkers (not regular Markers) for performance with many sites
+- Color code by status: green (inside), orange (extrapolate), red (outside)
+- Grey markers during validation, yellow border for depth warnings
+- Paginate table at 100 rows for responsive UI with large datasets
+
+**Cache invalidation triggers:**
+- Model change (different grid)
+- Site modifications (add/remove/edit coordinates)
+- Depth selection change (affects depth validation)
 
 ---
 

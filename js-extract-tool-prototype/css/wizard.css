@@ -735,3 +735,227 @@
     padding: var(--spacing-2xl);
     color: var(--color-muted);
 }
+/* ==========================================
+   Step 4: Site Validation Styles
+   ========================================== */
+
+/* Validation Progress */
+.validation-progress {
+    padding: var(--spacing-md);
+    background-color: var(--ereefs-light-grey);
+    border-radius: var(--border-radius-sm);
+    margin-bottom: var(--spacing-lg);
+}
+
+.progress-message {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-sm);
+}
+
+.spinner-inline {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--ereefs-light-grey);
+    border-top-color: var(--ereefs-dark-blue);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.progress-bar-container {
+    height: 8px;
+    background-color: var(--border-color);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background-color: var(--ereefs-dark-blue);
+    transition: width 0.3s ease;
+}
+
+/* Validation Summary Badges */
+.validation-summary-badges {
+    display: flex;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+    flex-wrap: wrap;
+}
+
+.summary-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: var(--border-radius-sm);
+    min-width: 100px;
+}
+
+.summary-badge .badge-count {
+    font-size: 2rem;
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+}
+
+.summary-badge .badge-label {
+    font-size: var(--font-size-sm);
+    color: inherit;
+    opacity: 0.8;
+}
+
+.summary-badge.summary-inside {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.summary-badge.summary-extrapolate {
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.summary-badge.summary-outside {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+.summary-badge.summary-depth-warning {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 2px solid #ffc107;
+}
+
+/* Sites Validation Layout */
+.sites-validation-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-lg);
+    margin-bottom: var(--spacing-lg);
+}
+
+/* Validation Map */
+.validation-map-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.validation-map {
+    height: 400px;
+    border: var(--border-width) var(--border-style) var(--border-color);
+    border-radius: var(--border-radius-sm);
+}
+
+.map-legend {
+    display: flex;
+    gap: var(--spacing-lg);
+    font-size: var(--font-size-sm);
+    color: var(--color-muted);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.legend-dot.legend-inside {
+    background-color: #28a745;
+}
+
+.legend-dot.legend-extrapolate {
+    background-color: #fd7e14;
+}
+
+.legend-dot.legend-outside {
+    background-color: #dc3545;
+}
+
+/* Validation Table Panel */
+.validation-table-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.validation-table-container {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 350px;
+    border: var(--border-width) var(--border-style) var(--border-color);
+    border-radius: var(--border-radius-sm);
+}
+
+.validation-results-table th,
+.validation-results-table td {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: var(--font-size-sm);
+}
+
+.validation-results-table tr.has-depth-warning {
+    background-color: #fffbe6;
+}
+
+/* Validation Warnings */
+.validation-warnings {
+    margin-top: var(--spacing-md);
+}
+
+.validation-success {
+    color: #155724;
+    font-weight: var(--font-weight-medium);
+}
+
+/* Sites Section in Review */
+.sites-section {
+    border: var(--border-width) var(--border-style) var(--border-color);
+    padding: var(--spacing-lg);
+    border-radius: var(--border-radius-md);
+    background-color: var(--ereefs-white);
+}
+
+/* Responsive for validation layout */
+@media (max-width: 1024px) {
+    .sites-validation-layout {
+        grid-template-columns: 1fr;
+    }
+    
+    .validation-map {
+        height: 300px;
+    }
+    
+    .validation-table-container {
+        max-height: 300px;
+    }
+}
+
+@media (max-width: 768px) {
+    .validation-summary-badges {
+        justify-content: center;
+    }
+    
+    .summary-badge {
+        min-width: 80px;
+        padding: var(--spacing-sm) var(--spacing-md);
+    }
+    
+    .summary-badge .badge-count {
+        font-size: 1.5rem;
+    }
+    
+    .map-legend {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}

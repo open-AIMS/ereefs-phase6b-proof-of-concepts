@@ -65,8 +65,19 @@ export function StepOptions(container, { onValidationChange }) {
                 
                 <div class="extrapolation-section" style="margin-top: var(--spacing-lg);">
                     <h4>Extrapolation for Nearshore Sites</h4>
-                    <div id="extrapolation-option">
-                        <!-- Populated by JavaScript -->
+                    <div class="extrapolation-option">
+                        <label>
+                            <input type="checkbox" id="extrapolation-checkbox" />
+                            <span>Enable extrapolation for nearshore sites</span>
+                        </label>
+                        <p class="help-text">
+                            If any selected sites fall on land but are close to water (within ~1-6 km 
+                            depending on model resolution), their values will be estimated using 
+                            inverse distance weighting from nearby wet cells.
+                        </p>
+                        <p class="help-text" style="margin-top: 0.25rem;">
+                            You will see which sites this applies to in the Review step.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -83,7 +94,7 @@ export function StepOptions(container, { onValidationChange }) {
     const dateValidation = element.querySelector('#date-validation');
     const depthsContainer = element.querySelector('#depths-container');
     const interpolationInputs = element.querySelectorAll('input[name="interpolation"]');
-    const extrapolationOption = element.querySelector('#extrapolation-option');
+    const extrapolationCheckbox = element.querySelector('#extrapolation-checkbox');
     
     // Load model info
     const wizardState = getState().wizard;
@@ -118,8 +129,18 @@ export function StepOptions(container, { onValidationChange }) {
     // Render depths
     renderDepths();
     
-    // Render extrapolation option
-    renderExtrapolation();
+    // Set up extrapolation checkbox
+    // Default to enabled
+    if (wizardState.extrapolation === undefined || wizardState.extrapolation === true) {
+        extrapolationCheckbox.checked = true;
+        setState('wizard.extrapolation', true);
+    } else {
+        extrapolationCheckbox.checked = false;
+    }
+    
+    extrapolationCheckbox.addEventListener('change', (e) => {
+        setState('wizard.extrapolation', e.target.checked);
+    });
     
     // Event handlers
     startDateInput.addEventListener('change', handleDateChange);
@@ -133,57 +154,6 @@ export function StepOptions(container, { onValidationChange }) {
     
     // Initial validation
     validateDates();
-    
-    function renderExtrapolation() {
-        const extrapolateSites = wizardState.extrapolateSites || [];
-        const enabled = extrapolateSites.length > 0;
-        
-        if (!enabled) {
-            extrapolationOption.innerHTML = `
-                <div class="extrapolation-disabled">
-                    <label style="opacity: 0.5; cursor: not-allowed;">
-                        <input type="checkbox" id="extrapolation-checkbox" disabled />
-                        <span>Enable extrapolation for nearshore sites</span>
-                    </label>
-                    <p class="help-text">No sites require extrapolation</p>
-                </div>
-            `;
-            setState('wizard.extrapolation', false);
-        } else {
-            const siteList = extrapolateSites.slice(0, 4).map(s => 
-                `${s.name} (${s.distanceKm.toFixed(2)} km)`
-            ).join(', ');
-            const moreCount = extrapolateSites.length > 4 ? ` and ${extrapolateSites.length - 4} more` : '';
-            
-            extrapolationOption.innerHTML = `
-                <div class="extrapolation-enabled">
-                    <label>
-                        <input type="checkbox" id="extrapolation-checkbox" 
-                               ${wizardState.extrapolation !== false ? 'checked' : ''} />
-                        <span>Enable extrapolation for nearshore sites</span>
-                    </label>
-                    <p class="help-text">
-                        <strong>${extrapolateSites.length} site${extrapolateSites.length > 1 ? 's' : ''}</strong> 
-                        on land near water: ${siteList}${moreCount}
-                    </p>
-                    <p class="help-text" style="margin-top: 0.25rem;">
-                        Uses inverse distance weighting to estimate values from nearby wet cells
-                    </p>
-                </div>
-            `;
-            
-            // Set default if not already set
-            if (wizardState.extrapolation === undefined) {
-                setState('wizard.extrapolation', true);
-            }
-            
-            // Add event listener
-            const checkbox = extrapolationOption.querySelector('#extrapolation-checkbox');
-            checkbox.addEventListener('change', (e) => {
-                setState('wizard.extrapolation', e.target.checked);
-            });
-        }
-    }
     
     function renderDepths() {
         // Check if any selected variables are depth-dependent

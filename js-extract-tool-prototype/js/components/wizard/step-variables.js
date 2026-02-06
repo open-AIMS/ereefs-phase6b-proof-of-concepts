@@ -3,21 +3,14 @@
  * 
  * Allows users to:
  * - Select a model
- * - Load grid and validate sites
  * - Select variables
- * - Enable/disable extrapolation
+ * 
+ * Note: Grid loading and site validation are now handled in Step 4 (Review)
+ * to provide full context for the validation results.
  */
 
 import { getState, setState } from '../../state.js';
 import { loadConfiguration } from '../../services/config-loader.js';
-import { GridLookup, fetchGridData } from '../../services/grid-lookup.js';
-
-let gridLookup = null;
-let loadingGrid = false;
-let lastValidatedSiteHash = null; // Track when sites were last validated
-
-// Cache for grid data by model ID (session-scoped)
-const gridCache = new Map();
 
 export function StepVariables(container, { onValidationChange }) {
     const element = document.createElement('div');
@@ -27,7 +20,7 @@ export function StepVariables(container, { onValidationChange }) {
         <h2>Step 2: Select Variables</h2>
         <p class="step-description">
             Choose the model and variables to extract. 
-            Sites will be validated against the selected model's grid.
+            Sites will be validated against the selected model's grid in the Review step.
         </p>
         
         <div class="variables-layout">
@@ -35,18 +28,6 @@ export function StepVariables(container, { onValidationChange }) {
                 <h3>Model</h3>
                 <div id="model-selector" class="model-grid">
                     <!-- Models loaded here -->
-                </div>
-                
-                <div id="grid-loading" class="grid-loading" style="display: none;">
-                    <div class="spinner"></div>
-                    <p>Loading grid data from THREDDS...</p>
-                    <p class="loading-detail">This may take 3-5 seconds</p>
-                </div>
-                
-                <div id="site-validation" class="site-validation" style="display: none;">
-                    <h4>Site Validation Results</h4>
-                    <div id="validation-summary"></div>
-                    <div id="validation-details"></div>
                 </div>
             </div>
             
@@ -64,10 +45,6 @@ export function StepVariables(container, { onValidationChange }) {
     // Get references
     const modelSelector = element.querySelector('#model-selector');
     const variablesList = element.querySelector('#variables-list');
-    const gridLoading = element.querySelector('#grid-loading');
-    const siteValidation = element.querySelector('#site-validation');
-    const validationSummary = element.querySelector('#validation-summary');
-    const validationDetails = element.querySelector('#validation-details');
     
     // Load models
     loadModels();
@@ -86,8 +63,10 @@ export function StepVariables(container, { onValidationChange }) {
             const config = await loadConfiguration();
             const activeModels = config.models.filter(m => m.status === 'active');
             
+            const currentModel = getState().wizard.model;
+            
             modelSelector.innerHTML = activeModels.map(model => `
-                <div class="model-card ${wizardState.model?.id === model.id ? 'selected' : ''}" 
+                <div class="model-card ${currentModel?.id === model.id ? 'selected' : ''}" 
                      data-model-id="${model.id}">
                     <div class="model-name">${model.name}</div>
                     <div class="model-info">
@@ -126,11 +105,13 @@ export function StepVariables(container, { onValidationChange }) {
             setState('wizard.model', model);
             setState('wizard.variables', []); // Clear variables when model changes
             
+            // Invalidate validation cache since model changed
+            setState('wizard.validation', null);
+            
             // Render variables
             renderVariables(model);
             
-            // Load grid and validate sites
-            await loadGridAndValidateInternal(model);
+            updateValidation();
             
         } catch (error) {
             console.error('Failed to select model:', error);
@@ -186,6 +167,9 @@ export function StepVariables(container, { onValidationChange }) {
         const selectedVariables = model.variables.filter(v => checkedIds.includes(v.id));
         setState('wizard.variables', selectedVariables);
         
+        // Invalidate validation cache since variables (and potentially depth requirements) changed
+        setState('wizard.validation', null);
+        
         updateValidation();
     }
     
@@ -195,152 +179,6 @@ export function StepVariables(container, { onValidationChange }) {
         });
     }
     
-    async function loadGridAndValidateInternal(model) {
-        if (loadingGrid) return;
-        
-        try {
-            loadingGrid = true;
-            gridLoading.style.display = 'block';
-            siteValidation.style.display = 'none';
-            
-            // Check if grid data is already cached for this model
-            let gridData;
-            if (gridCache.has(model.id)) {
-                console.log(`[Grid Cache] Using cached grid for model: ${model.id}`);
-                gridData = gridCache.get(model.id);
-            } else {
-                console.log(`[Grid Cache] Fetching grid for model: ${model.id}`);
-                // Load grid using grid-lookup service
-                gridData = await fetchGridData(model);
-                // Cache the grid data
-                gridCache.set(model.id, gridData);
-                console.log(`[Grid Cache] Cached grid for model: ${model.id}`);
-            }
-            
-            // Create grid lookup with model-specific extrapolation distance
-            const maxDistanceKm = model.extrapolation?.maxDistanceKm || 6.0;
-            gridLookup = new GridLookup(
-                gridData.lat,
-                gridData.lon,
-                gridData.botz,
-                -99.0,
-                maxDistanceKm
-            );
-            
-            // Validate sites
-            validateSites();
-            
-        } catch (error) {
-            console.error('Failed to load grid:', error);
-            alert('Failed to load model grid. Please try again.');
-            siteValidation.innerHTML = '<p class="error">Failed to load grid data</p>';
-            siteValidation.style.display = 'block';
-        } finally {
-            loadingGrid = false;
-            gridLoading.style.display = 'none';
-        }
-    }
-    
-    function validateSites() {
-        if (!gridLookup) return;
-        
-        const sites = getState().wizard.sites;
-        
-        let insideCount = 0;
-        let extrapolateCount = 0;
-        let outsideCount = 0;
-        const siteResults = [];
-        const extrapolateSites = [];
-        
-        sites.forEach(site => {
-            const result = gridLookup.classifyPoint(site.lat, site.lon, []);
-            
-            let status = '';
-            let statusClass = '';
-            
-            if (result.type === 'inside') {
-                insideCount++;
-                status = 'Inside grid';
-                statusClass = 'status-ok';
-            } else if (result.type === 'extrapolate') {
-                extrapolateCount++;
-                extrapolateSites.push({
-                    name: site.name,
-                    distanceKm: result.distanceKm
-                });
-                status = `Near land (${result.distanceKm?.toFixed(2)} km from water)`;
-                statusClass = 'status-warning';
-            } else {
-                outsideCount++;
-                status = result.reason || 'Outside grid';
-                statusClass = 'status-error';
-            }
-            
-            siteResults.push({ site, status, statusClass });
-        });
-        
-        // Store extrapolation sites in state for Step 3
-        setState('wizard.extrapolateSites', extrapolateSites);
-        
-        // Display summary
-        validationSummary.innerHTML = `
-            <div class="validation-summary">
-                <div class="summary-item summary-ok">
-                    <span class="count">${insideCount}</span>
-                    <span class="label">Inside Grid</span>
-                </div>
-                ${extrapolateCount > 0 ? `
-                    <div class="summary-item summary-warning">
-                        <span class="count">${extrapolateCount}</span>
-                        <span class="label">Extrapolated</span>
-                    </div>
-                ` : ''}
-                ${outsideCount > 0 ? `
-                    <div class="summary-item summary-error">
-                        <span class="count">${outsideCount}</span>
-                        <span class="label">Outside Grid</span>
-                    </div>
-                ` : ''}
-            </div>
-        `;
-        
-        // Display details for problematic sites
-        const problematicSites = siteResults.filter(r => r.statusClass !== 'status-ok');
-        if (problematicSites.length > 0) {
-            validationDetails.innerHTML = `
-                <details ${problematicSites.length <= 10 ? 'open' : ''}>
-                    <summary>Site Details (${problematicSites.length} sites need attention)</summary>
-                    <table class="validation-table">
-                        <thead>
-                            <tr>
-                                <th>Site</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${problematicSites.map(r => `
-                                <tr>
-                                    <td>${escapeHtml(r.site.name)}</td>
-                                    <td><span class="status-badge ${r.statusClass}">${r.status}</span></td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                </details>
-            `;
-        } else {
-            validationDetails.innerHTML = '<p class="success">✓ All sites are within the model grid</p>';
-        }
-        
-        siteValidation.style.display = 'block';
-        
-        // Store validation results
-        setState('wizard.siteValidation', siteResults);
-        
-        // Remember current site hash to detect future changes
-        lastValidatedSiteHash = getState().wizard.siteHash || '';
-    }
-    
     function updateValidation() {
         const model = getState().wizard.model;
         const variables = getState().wizard.variables;
@@ -348,29 +186,6 @@ export function StepVariables(container, { onValidationChange }) {
         const isValid = model && variables.length > 0;
         onValidationChange(isValid);
     }
-    
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-    
-    // Function to check and re-validate if sites changed
-    function checkAndRevalidate() {
-        const wizardState = getState().wizard;
-        const currentSiteHash = wizardState.siteHash || '';
-        
-        // Only re-validate if:
-        // 1. A model is selected
-        // 2. Sites have changed since last validation
-        if (wizardState.model && lastValidatedSiteHash !== currentSiteHash) {
-            console.log('[Step 2] Sites changed, re-validating...');
-            loadGridAndValidateInternal(wizardState.model);
-        }
-    }
-    
-    // Attach lifecycle method for wizard to call when step is shown
-    element._onStepShow = checkAndRevalidate;
     
     return element;
 }

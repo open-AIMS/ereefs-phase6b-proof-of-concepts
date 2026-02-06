@@ -348,6 +348,14 @@ Implementation complete on February 6, 2026. All storage layer components fully 
 
 Implementation complete on February 6, 2026. Full 4-step wizard implemented with:
 
+**Design Change from Initial Spec:** Site validation moved from Step 2 to Step 4 for better UX:
+* Step 2 simplified to model selection + variable checklist (no grid loading)
+* Step 3 extrapolation option always enabled (not conditional)
+* Step 4 performs comprehensive validation with interactive map and table
+* Validation caching prevents redundant grid fetches
+
+**This redesign is reflected in specifications 02, 04, and 09 as the final design.**
+
 **Wizard Controller (wizard.js):**
 - Step management and navigation
 - Progress indicator with active/completed states
@@ -374,18 +382,14 @@ Implementation complete on February 6, 2026. Full 4-step wizard implemented with
 
 **Step 2: Variables (step-variables.js):**
 - Model selection cards with metadata display
-- Grid loading from THREDDS with progress indicator
-- Site validation against selected model grid
-  - Inside/Extrapolate/Outside classification
-  - Distance calculations for extrapolation
-  - Validation summary with counts
-  - Detailed table for problematic sites
-  - **Stores sites needing extrapolation in state for Step 3**
 - Variable checklist with categories
   - Physical variables (temp, salt, currents)
   - Biogeochemical variables (nutrients, tracers)
   - Depth-dependent (3D) vs surface (2D) badges
 - Responsive 2-column layout (model | variables)
+- **Redesigned (Feb 6, 2026):** Removed grid loading and site validation per spec 11
+  - Grid validation moved to Step 4 where full context (depths) is available
+  - Simplified to ~170 lines from ~377 lines
 
 **Step 3: Options (step-options.js):**
 - Date range picker with model-specific limits
@@ -399,25 +403,36 @@ Implementation complete on February 6, 2026. Full 4-step wizard implemented with
   - Nearest Neighbour (default)
   - Bilinear (weighted average)
   - Clear explanations of each method
-- **Extrapolation option (contextual):**
-  - Disabled/greyed when no sites need extrapolation
-  - Enabled when sites on land near water detected
-  - Shows count and up to 4 site names with distances
-  - Checked by default when applicable
+- **Extrapolation option (redesigned Feb 6, 2026):**
+  - Checkbox always enabled with informative help text
+  - Results shown in Step 4 Review after validation
+  - Removed conditional rendering based on Step 2 validation
 
-**Step 4: Review (step-review.js):**
-- Comprehensive summary of all selections
-- Site count with expandable list
-- Model and variable summary
-- Date range and duration
-- Depth list (if applicable)
-- Interpolation method
-- Download time estimate:
-  - Chunk calculation (time × spatial)
-  - Minutes estimate
-  - Warning for long downloads (>30 min)
-  - Info box for medium downloads (5-30 min)
-- Important information box about browser storage
+**Step 4: Review (step-review.js) - MAJOR REDESIGN Feb 6, 2026:**
+- **Complete rewrite per spec 11** - expanded from ~130 to ~590 lines
+- Interactive validation map:
+  - Leaflet map with eAtlas basemap
+  - Color-coded CircleMarkers: green (inside), orange (extrapolate), red (outside), grey (depth warnings)
+  - Map legend explaining marker colors
+  - Site popups with classification details
+- Grid loading and site validation:
+  - Fetches lat/lon/botz grids from THREDDS on step entry
+  - Validates all sites against model grid with progress indicator
+  - Classifies as inside/extrapolate/outside
+  - Validates depths against botz (seafloor depth)
+- Validation caching:
+  - Cache keyed by modelId + siteHash + depths
+  - Reuses cached results when inputs unchanged
+  - Invalidates on model, site, or depth changes
+- Paginated validation table (100 sites per page):
+  - Site name, coordinates, status badge, depth warnings
+  - Page navigation for large datasets
+- Validation summary with counts and warnings:
+  - Context-aware warnings for outside/depth issues
+  - Warning box when extrapolation is disabled but sites need it
+- Download estimate calculation (time × spatial clusters)
+- Submit button disabled until validation complete
+- `validationComplete` event for wizard button control
 
 **Router Integration (app.js):**
 - Updated wizard route to render Wizard component
@@ -440,9 +455,10 @@ Implementation complete on February 6, 2026. Full 4-step wizard implemented with
 - Each step is self-contained with its own event handlers
 - Validation callbacks enable/disable Next button
 - State managed via centralized state.js
-- Steps created once and cached (not re-rendered on navigation)
-- Grid loading shows progress indicator (3-5 seconds)
-- Site validation runs after grid loading complete
+- Steps 1-3 created once and cached; Step 4 recreated on each entry to trigger validation
+- Grid loading and site validation moved to Step 4 (per spec 11 redesign)
+- Validation caching prevents redundant grid fetches when inputs unchanged
+- Extrapolation checkbox always enabled (results shown after validation in Step 4)
 - Extrapolation distance is model-specific (from config)
 - CSV import handles quoted fields and flexible column names
 - Map markers show popup with site details

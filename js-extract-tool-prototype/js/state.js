@@ -13,9 +13,12 @@ const state = {
         depths: [],
         dateRange: { start: null, end: null },
         interpolation: 'nearest',
-        extrapolationEnabled: true,
+        extrapolation: true,  // Default to enabled
         temporalResolution: 'hourly',
-        aggregationStats: ['mean']
+        aggregationStats: ['mean'],
+        // Validation cache - populated in Step 4
+        // Contains: { modelId, siteHash, depths, results, insideCount, extrapolatedCount, outsideCount, depthWarningCount, cachedAt }
+        validation: null
     },
     jobs: [],
     config: null
@@ -84,9 +87,10 @@ export function resetWizard() {
         depths: [],
         dateRange: { start: null, end: null },
         interpolation: 'nearest',
-        extrapolationEnabled: true,
+        extrapolation: true,
         temporalResolution: 'hourly',
-        aggregationStats: ['mean']
+        aggregationStats: ['mean'],
+        validation: null
     };
     notifyListeners();
 }

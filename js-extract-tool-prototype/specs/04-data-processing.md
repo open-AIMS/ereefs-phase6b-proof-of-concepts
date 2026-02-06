@@ -206,69 +206,78 @@ Via map interface:
 3. Site added to table and shown on map
 4. Coordinates captured from click event
 
-### 3.4 Two-Stage Validation
+### 3.4 Site Validation
 
-#### Stage 1: On CSV Import (Step 1)
+#### Validation Timing
 
-* Application loads low-resolution GeoJSON boundary for GBR4 (largest model extent)
-* Any sites outside this boundary receive immediate warning
-* Warning text: "X sites are outside the maximum model domain and will not return data"
-* Sites marked visually on map and in table
-* User may proceed (data will be NaN for those sites)
+Site validation occurs in **Step 4 (Review)** after the user has selected:
+* Sites (Step 1)
+* Model and variables (Step 2)  
+* Depths, date range, interpolation, and extrapolation options (Step 3)
 
-**Implementation:**
+This timing ensures:
+* All required inputs are known (especially depths for depth validation)
+* Results can be visualized on an interactive map
+* User receives comprehensive feedback before job submission
 
-```javascript
-// Pseudo-code
-for (site of sites) {
-  if (!gbr4_boundary.contains(site.lat, site.lon)) {
-    site.status = 'outside_gbr4';
-    site.warning = true;
-  }
-}
-```
+#### GBR4 Boundary Check (Step 1)
 
-#### Stage 2: On Model Selection (Step 2)
+During CSV import in Step 1, sites are checked against the GBR4 boundary (largest model extent) as a quick validation:
+* Loads low-resolution GeoJSON boundary
+* Sites outside GBR4 boundary are flagged with warning
+* Warning: "X sites are outside the maximum model domain and will not return data"
+* This is informational only - full validation happens in Step 4
 
-* When user selects a specific model, full validation occurs
-* Application loads appropriate grid tiles for selected model
-* Sites are mapped to grid indices (i, j)
-* Sites outside model domain are flagged
-* Warning text: "X sites are outside the [Model Name] domain. These will download as NaN."
-* Grid mapping results are cached to avoid recalculation if user switches models
+#### Full Grid Validation (Step 4)
 
-**Implementation:**
+When Step 4 is entered, comprehensive validation occurs:
+1. Fetch lat/lon/botz grids from THREDDS via OpenDAP
+2. Build KD-tree spatial index on wet cells only (botz > 0)
+3. Classify each site: inside, extrapolate, or outside
+4. Validate selected depths against seafloor depth (botz)
+5. Display results on interactive map with color-coded markers
+6. Show paginated table with site status
+7. Display contextual warning messages
 
-See [§3.6 Grid Index Mapping](#36-grid-index-mapping) for algorithm.
+See [§3.6 Grid Index Mapping](#36-grid-index-mapping) for algorithm details.
 
-### 3.5 Grid Index Caching
+### 3.5 Validation Caching
 
-Grid tiles are loaded on demand and cached:
+Validation results are cached in wizard state to avoid redundant grid fetching:
 
-* Only tiles intersecting site bounding boxes are loaded
-* Mapping from (lat, lon) to (i, j) is cached per model
-* Switching models triggers recalculation only if cache is missing
-* Cache is session-scoped (not persisted to IndexedDB)
+**Cache Key:**
+* Model ID
+* Sites hash (computed from site coordinates)
+* Depths array
+
+**Cache Invalidation:**
+
+Cache is cleared and re-validation triggered when:
+* User changes model selection (Step 2)
+* User adds/removes/modifies sites (Step 1, then navigates back to Step 4)
+* User changes depth selection (Step 3, then navigates back to Step 4)
 
 **Cache Structure:**
 
 ```javascript
-{
-  "gbr1_hydro_v2": {
-    "sites": [
-      {
-        "name": "Site 1",
-        "lat": -18.15,
-        "lon": 147.48,
-        "i": 450,
-        "j": 320,
-        "distance_km": 0.42,
-        "valid": true
-      }
-    ]
-  }
+validation: {
+  modelId: 'gbr1_hydro_v2',
+  siteHash: 'hash-of-coordinates',
+  depths: [-2.35, -5.55, -10.0],
+  gridData: { /* lat, lon, botz arrays */ },
+  results: [ /* array of site classifications */ ],
+  insideCount: 62,
+  extrapolatedCount: 3,
+  outsideCount: 35,
+  depthWarningCount: 12,
+  cachedAt: 1707235200000
 }
 ```
+
+**Benefits:**
+* Avoids re-fetching ~10-20 MB grids from THREDDS
+* Allows instant re-display when user clicks Back then Next
+* Preserves validation state during wizard navigation
 
 ### 3.6 Grid Index Mapping
 

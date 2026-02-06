@@ -312,18 +312,11 @@ Example:
 
 **On Model Selection:**
 
-1. Latitude/longitude/botz grids fetched from THREDDS (~3-4 seconds)
-2. Spatial index (KD-tree) built on **wet cell centers only** (botz ≠ -99.0)
-3. Sites are classified (inside wet cell, on land requiring extrapolation, or outside)
-4. Sites requiring extrapolation are stored in state (`wizard.extrapolateSites`) for Step 3
-5. Validation panel displayed with site status
-6. Variable list updated for selected model
+1. Model information panel updates
+2. Variable checklist updates to show model-specific variables
+3. Next button enabled when ≥1 variable selected
 
-**Grid Loading:**
-* Lat/lon grids loaded via OpenDAP from THREDDS
-* Grids cached in session memory (not persisted)
-* Progress indicator: "Loading model grid..." during fetch
-* See [04-data-processing.md](04-data-processing.md) for grid lookup algorithm
+**Note:** Site validation against the model grid happens later in Step 4 (Review), where all inputs (sites, model, variables, depths) are known.
 
 ### 4.4 Validation
 
@@ -388,25 +381,9 @@ Example:
 ...
 ```
 
-**Depth Validation Warning:**
+**Note on Depth Validation:**
 
-Shown when selected depths exceed seafloor depth (`botz`) at some sites:
-
-```
-┌─ Depth Warning ──────────────────────────────────────────────┐
-│ ⚠ Some depths exceed the seafloor at certain sites:         │
-│                                                              │
-│  Site              Seafloor (botz)   Depths exceeding       │
-│  ────────────────  ───────────────   ──────────────────     │
-│  Lizard Island     -15.5 m           -18.0 m, -24.0 m       │
-│  Green Island      -8.2 m            -9.0 m, -13.0 m        │
-│                                                              │
-│ Values at depths below the seafloor will return NaN.        │
-│ Consider selecting shallower depths for these sites.        │
-└──────────────────────────────────────────────────────────────┘
-```
-
-This warning is informational only - users may proceed with the extraction, and depths below the seafloor will simply return NaN values.
+Depth validation against seafloor depth occurs in Step 4 (Review) where site-specific seafloor depths (botz) are known. Sites with depths exceeding their seafloor will be flagged with warnings.
 
 **Interpolation Method:**
 
@@ -416,17 +393,17 @@ Radio buttons:
 
 **Extrapolation for Nearshore Sites:**
 
-Contextual checkbox based on site validation from Step 2:
+Checkbox (always enabled):
+* ☑ Enable extrapolation for nearshore sites (checked by default)
 
-*When no sites need extrapolation:*
-* ☐ Enable extrapolation for nearshore sites (disabled, greyed out)
-  - "No sites require extrapolation"
+Help text:
+```
+If any selected sites fall on land but are close to water (within 
+model-specific distance), their values will be estimated using 
+inverse distance weighting from nearby wet cells.
 
-*When sites need extrapolation:*
-* ☑ Enable extrapolation for nearshore sites (enabled, checked by default)
-  - "3 sites on land near water: Cairns (0.82 km), Port Douglas (1.15 km), Townsville (0.54 km)"
-  - Shows up to 4 site names with distances, then "and X more" if applicable
-  - "Uses inverse distance weighting to estimate values from nearby wet cells"
+You will see which sites this applies to in Step 4: Review.
+```
 
 **Estimated Download Time:**
 
@@ -461,55 +438,158 @@ See [§9.4 Step 3 Wireframe](#94-step-3-depth-time-and-options) for detailed lay
 
 ### 6.1 Purpose
 
-Confirm job definition and initiate extraction.
+Validate sites against the selected model grid, visualize validation results, and confirm job definition before submission.
 
 ### 6.2 Layout
 
-**Job Title Field:**
+Step 4 has a unique layout with validation results prominently displayed.
 
-* Editable text input
-* Default generated from selections: "[Model] [Variables] [Date Range]"
-* Example: "GBR1 Temperature Jan 2020"
+#### Sites Section
 
-**Summary Table:**
+**Validation Progress (shown during validation):**
 
-Read-only display of all selections:
+* Progress message: "Validating sites against [Model Name]..."
+* Progress bar showing percentage complete
+* Status text: "X of Y sites validated"
 
-| Parameter | Value |
-|-----------|-------|
-| Sites | X sites |
-| Model | [Model Name] |
-| Variables | [Variable list] |
-| Depths | [Depth list] or "N/A" |
-| Time range | [Start] - [End] |
-| Output | [Temporal resolution] [(statistics)] |
-| Interpolation | [Method] |
+**Validation Summary (shown after validation):**
 
-**Estimated Download Time:**
+Four badge counters:
 
-"Estimated download time: ~X minutes"
+```
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│     62       │ │      3       │ │     35       │ │     12       │
+│ Inside Grid  │ │ Extrapolated │ │ Outside Grid │ │ Depth Issues │
+│  (●green)    │ │  (●orange)   │ │   (●red)     │ │  (●yellow)   │
+└──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘
+```
 
-**Important Notice:**
+**Map and Table Layout (side-by-side):**
+
+Left panel: Interactive validation map
+* Leaflet map with eAtlas basemap
+* Model grid boundary displayed
+* Site markers color-coded by status:
+  * Green: Inside wet grid cell
+  * Orange: Extrapolated (on land, within distance threshold)
+  * Red: Outside grid (too far from wet cells)
+  * Grey: Validating (during validation)
+  * Yellow border: Depth warning (some depths exceed seafloor)
+* Map legend explaining colors
+* Click marker to show popup with:
+  * Site name, coordinates
+  * Status and distance to water
+  * Seafloor depth (botz)
+  * Depth warnings (if any)
+
+Right panel: Paginated site table
+* Columns: #, Name, Lat, Lon, Status, Distance (km), Depth Issues
+* Status badges: ✓ Inside, ⚠ Extrapolated, ✗ Outside
+* Pagination: 100 sites per page with page navigation
+* Pagination info: "Showing 1-100 of 523 sites"
+
+**Warning Messages:**
+
+Contextual warnings displayed below map/table:
+
+* **Outside Grid:** "⚠ X sites are outside the model grid and will return NaN for all values."
+* **Extrapolation (enabled):** "ℹ X sites will use extrapolation (IDW from nearby wet cells)."
+* **Extrapolation (disabled):** "⚠ X sites are on land near water but extrapolation is disabled. These will return NaN."
+* **Depth Warning:** "⚠ X sites have selected depths exceeding their seafloor. Those depths will return NaN."
+
+#### Model and Variables Section
+
+* Model name
+* Variable list (comma-separated)
+* Example: "GBR1 Hydro v2 • Temperature, Salinity (2 variables)"
+
+#### Options Section
+
+* Date range with duration
+* Depth list (if applicable)
+* Interpolation method
+* Extrapolation status (Enabled/Disabled)
+* Example: "01 Jan 2020 – 31 Jan 2020 (31 days) • 3 depths • Nearest neighbour • Extrapolation: Enabled"
+
+#### Estimated Download Section
+
+* Chunk count and estimated time
+* Example: "~45 chunks • ~15 minutes"
+* Warning for long downloads: "ℹ This may take a while. Keep your browser tab open."
+
+#### Important Information Section
 
 ℹ **Important:**
 * Downloads run in your browser. Storage is temporary.
 * Please download completed files promptly.
 * Keep this browser tab open during download.
 
-**Action Buttons:**
+#### Action Buttons
 
-* **[Previous]** - Return to Step 3
-* **[Submit Request]** - Create and start job
+* **[Back]** - Return to Step 3
+* **[Submit Extraction]** - Create and start job (disabled during validation)
 
 ### 6.3 Behavior
+
+**On Step Entry:**
+
+1. Check validation cache (keyed by: modelId, sites hash, depths)
+2. If cache valid: Display cached results immediately
+3. If cache invalid or missing:
+   a. Display validation progress indicator
+   b. Fetch lat/lon/botz grids from THREDDS (~3-4 seconds for GBR1)
+   c. Build KD-tree spatial index on wet cells
+   d. Validate each site with progress updates (batched using requestAnimationFrame)
+   e. Classify sites: inside/extrapolate/outside
+   f. Validate depths against botz (seafloor depth)
+   g. Store results in validation cache
+   h. Update map markers and table
+   i. Display warning messages
+   j. Enable Submit button
+
+**Validation Process:**
+
+See [04-data-processing.md §3.6](04-data-processing.md#36-grid-index-mapping) for classification algorithm.
 
 **On Submit:**
 
 1. Job created in IndexedDB with status "Pending"
-2. Job appears immediately in Download Manager
-3. Wizard resets to Step 1
-4. Success message shown: "Extraction job started"
-5. User can start another job or monitor via Download Manager
+2. Validation results stored in job (grid indices, weights, method)
+3. Job appears immediately in Download Manager
+4. User redirected to Downloads page
+5. Success notification: "Extraction job started"
+
+**Site Classification:**
+
+Each site receives full classification data needed for both display and download:
+* Status: inside, extrapolate, or outside
+* Grid cell indices (i, j) or multiple cells for extrapolation
+* Interpolation weights (bilinear or IDW)
+* Interpolation method (nearest, bilinear, or idw)
+* Seafloor depth (botz)
+* Depth warnings (depths exceeding seafloor)
+
+**Critical Design Principle - Validation Data Reuse:**
+
+The validation in Step 4 computes **all information needed for download**, not just display:
+
+```
+Step 4 Validation          Job Creation          Download Phase
+─────────────────          ────────────          ──────────────
+
+GridLookup.classifyPoint() ───► validation ───► job.sites[]
+     │                           cache            │
+     │ Returns:                  │                │ Stored in
+     │ - cell {i, j}            │                │ IndexedDB
+     │ - nearestCells[]          │                │
+     │ - weights                 │                │
+     │ - method                  │                │
+     │ - botz                    │                │
+     └───────────────────────────┴────────────────┘
+                 SAME DATA - NO RECOMPUTATION
+```
+
+This data is cached in wizard state, embedded in the job on submission, and reused by the chunk manager to construct OpenDAP requests. **No re-classification occurs during download.**
 
 ### 6.4 Wireframe
 
@@ -809,29 +889,38 @@ The UI allows users to submit multiple jobs but processes them one at a time to 
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Step 2: Select Model and Variables                                           │
 │                                                                              │
-│  Data collection                                                             │
-│  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │ [ GBR1 Hydro v2 ▼ ]                                                     │ │
-│  └────────────────────────────────────────────────────────────────────────┘ │
+│  Select a model                                                              │
+│  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐                │
+│  │ GBR1 Hydro v2  │  │ GBR4 Hydro v2  │  │ GBR4 BGC       │                │
+│  │ ──────────────  │  │ ──────────────  │  │ ──────────────  │                │
+│  │ 1 km           │  │ 4 km           │  │ 4 km           │                │
+│  │ Dec 2014-2024  │  │ Sep 2010-2022  │  │ Jan 2015-2019  │                │
+│  │ Hourly         │  │ Hourly         │  │ Daily          │                │
+│  └────────────────┘  └────────────────┘  └────────────────┘                │
+│    (selected)                                                                │
 │                                                                              │
 │  Model information                                                           │
 │  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │ GBR Hydrodynamics near real time model                                  │ │
+│  │ GBR1 Hydrodynamics v2                                                   │ │
+│  │ Near real-time model of the Great Barrier Reef at 1 km resolution     │ │
 │  │ Resolution: 1 km                                                        │ │
 │  │ Date range: 01 Dec 2014 - 17 Jan 2024                                   │ │
+│  │ Temporal resolution: Hourly                                             │ │
 │  │ Licence: CC BY 4.0                                                      │ │
 │  │ Links: Model outputs | Skill assessment                                 │ │
 │  └────────────────────────────────────────────────────────────────────────┘ │
 │                                                                              │
-│  ⚠ 1 site is outside the GBR1 Hydro v2 domain. It will download as NaN.    │
-│                                                                              │
-│  Variables                                                                   │
+│  Select variables to extract                                                │
 │  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │ [x] Temperature          (depth dependent)     [visualisation]         │ │
-│  │ [ ] Salinity             (depth dependent)     [visualisation]         │ │
-│  │ [ ] Eastward current     (depth dependent)     [visualisation]         │ │
-│  │ [ ] Northward current    (depth dependent)     [visualisation]         │ │
-│  │ [ ] Surface elevation    (surface only)                               │ │
+│  │ Physical Variables                                                      │ │
+│  │ [x] Temperature          [3D]     [visualisation]                      │ │
+│  │ [ ] Salinity             [3D]     [visualisation]                      │ │
+│  │ [ ] Eastward current     [3D]     [visualisation]                      │ │
+│  │ [ ] Northward current    [3D]     [visualisation]                      │ │
+│  │ [ ] Surface elevation    [2D]                                          │ │
+│  │                                                                         │ │
+│  │ Biogeochemical Variables                                                │ │
+│  │ (not available for this model)                                          │ │
 │  └────────────────────────────────────────────────────────────────────────┘ │
 │                                                                              │
 │  [ Previous ]                                            [ Next Step ]       │
@@ -870,7 +959,14 @@ The UI allows users to submit multiple jobs but processes them one at a time to 
 │  (●) Nearest neighbour - value from closest grid cell                       │
 │  ( ) Bilinear - weighted average of surrounding cells                        │
 │                                                                              │
-│  Estimated download time: ~5 minutes                                         │
+│  Extrapolation for nearshore sites                                           │
+│  ┌────────────────────────────────────────────────────────────────────────┐ │
+│  │ [x] Enable extrapolation for nearshore sites                           │ │
+│  │                                                                         │ │
+│  │ If any sites fall on land but are close to water, their values will   │ │
+│  │ be estimated using inverse distance weighting from nearby wet cells.   │ │
+│  │ You will see which sites this applies to in Step 4: Review.            │ │
+│  └────────────────────────────────────────────────────────────────────────┘ │
 │                                                                              │
 │  [ Previous ]                                            [ Next Step ]       │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -878,33 +974,117 @@ The UI allows users to submit multiple jobs but processes them one at a time to 
 
 ### 9.5 Step 4: Review and Submit
 
+**During Validation:**
+
 ```
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ Step 4: Review and Submit                                                    │
-│                                                                              │
-│  Job title                                                                  │
-│  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │ GBR1 Temperature Jan 2020                                               │ │
-│  └────────────────────────────────────────────────────────────────────────┘ │
-│                                                                              │
-│  Summary                                                                    │
-│  ┌────────────────────────────────────────────────────────────────────────┐ │
-│  │ Sites:          2                                                      │ │
-│  │ Model:          GBR1 Hydro v2                                           │ │
-│  │ Variables:      Temperature                                            │ │
-│  │ Depths:         -9.00 m, -13.00 m                                       │ │
-│  │ Time range:     01 Jan 2020 - 11 Jan 2020                              │ │
-│  │ Output:         Daily (mean)                                            │ │
-│  │ Interpolation:  Nearest neighbour                                       │ │
-│  └────────────────────────────────────────────────────────────────────────┘ │
-│                                                                              │
-│  Estimated download time: ~5 minutes                                        │
-│                                                                              │
-│  ℹ Downloads run in your browser. Storage is temporary.                     │
-│    Please download completed files promptly.                                │
-│                                                                              │
-│  [ Previous ]                                    [ Submit Request ]          │
-└──────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Step 4: Review & Submit                                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ SITES                                                                   │
+│ ┌─────────────────────────────────────────────────────────────────────┐ │
+│ │ ⏳ Validating sites against GBR1 Hydro grid...                      │ │
+│ │    Loading grid data from THREDDS...                                │ │
+│ └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                         │
+│ ┌─────────────────────────────┐  ┌─────────────────────────────────┐   │
+│ │                             │  │ Showing 1-100 of 523 sites      │   │
+│ │         MAP                 │  │ ┌─────┬───────┬───────┬───────┐ │   │
+│ │                             │  │ │Name │ Lat   │ Lon   │Status │ │   │
+│ │   ● ● ● ● ●                 │  │ ├─────┼───────┼───────┼───────┤ │   │
+│ │     ● ● ●   (all grey)      │  │ │Site1│-18.15 │147.48 │ ···   │ │   │
+│ │   ● ● ● ●                   │  │ │Site2│-19.16 │146.89 │ ···   │ │   │
+│ │     ● ●                     │  │ │Site3│-17.50 │146.00 │ ···   │ │   │
+│ │                             │  │ └─────┴───────┴───────┴───────┘ │   │
+│ └─────────────────────────────┘  └─────────────────────────────────┘   │
+│                                                                         │
+├─────────────────────────────────────────────────────────────────────────┤
+│ MODEL AND VARIABLES                                                     │
+│ GBR1 Hydro v2 • Temperature, Salinity                                   │
+├─────────────────────────────────────────────────────────────────────────┤
+│ OPTIONS                                                                 │
+│ 01 Jan 2020 – 31 Jan 2020 (31 days) • 3 depths • Nearest neighbour     │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│                              [ Back ]  [ Submit Extraction ] (disabled) │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+**After Validation:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Step 4: Review & Submit                                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│ SITES                                                                   │
+│                                                                         │
+│ Site Validation Results                                                 │
+│ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐    │
+│ │     62       │ │      3       │ │     35       │ │     12       │    │
+│ │ Inside Grid  │ │ Extrapolated │ │ Outside Grid │ │ Depth Issues │    │
+│ │   ●green     │ │   ●orange    │ │    ●red      │ │   ●yellow    │    │
+│ └──────────────┘ └──────────────┘ └──────────────┘ └──────────────┘    │
+│                                                                         │
+│ ┌─────────────────────────────┐  ┌─────────────────────────────────┐   │
+│ │                             │  │ Showing 1-100 of 100 sites      │   │
+│ │         MAP                 │  │ ┌─────┬───────┬───────┬───────┐ │   │
+│ │                             │  │ │Name │ Lat   │ Lon   │Status │ │   │
+│ │   ●g ●g ●r ●g ●o            │  │ ├─────┼───────┼───────┼───────┤ │   │
+│ │     ●g ●g ●r                │  │ │Site1│-18.15 │147.48 │ ✓     │ │   │
+│ │   ●g ●o ●g ●r               │  │ │Site2│-19.16 │146.89 │ ⚠Ext  │ │   │
+│ │     ●g ●g                   │  │ │Site3│-10.50 │160.00 │ ✗Out  │ │   │
+│ │                             │  │ └─────┴───────┴───────┴───────┘ │   │
+│ └─────────────────────────────┘  │ [← Prev] 1 2 3 ... [Next →]     │   │
+│                                  └─────────────────────────────────┘   │
+│                                                                         │
+│ ⚠ 35 sites are outside the grid and will return NaN                    │
+│ ℹ 3 sites will use extrapolation (IDW from nearby wet cells)           │
+│ ⚠ 12 sites have depths exceeding seafloor (those depths = NaN)         │
+│                                                                         │
+├─────────────────────────────────────────────────────────────────────────┤
+│ MODEL AND VARIABLES                                                     │
+│ GBR1 Hydro v2 • Temperature, Salinity (2 variables)                     │
+├─────────────────────────────────────────────────────────────────────────┤
+│ OPTIONS                                                                 │
+│ 01 Jan 2020 – 31 Jan 2020 (31 days) • 3 depths • Nearest neighbour     │
+│ Extrapolation: Enabled                                                  │
+├─────────────────────────────────────────────────────────────────────────┤
+│ ESTIMATED DOWNLOAD                                                      │
+│ ~45 chunks • ~15 minutes                                                │
+├─────────────────────────────────────────────────────────────────────────┤
+│ IMPORTANT INFORMATION                                                   │
+│ • Data stored temporarily in browser                                    │
+│ • Download completed files promptly                                     │
+│ • Keep browser tab open during download                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│                              [ Back ]  [ Submit Extraction ]            │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+**Legend for Map Markers:**
+* ●green (g) = Inside Grid - site in wet grid cell
+* ●orange (o) = Extrapolated - site on land, values estimated from nearby wet cells
+* ●red (r) = Outside Grid - site too far from wet cells, will return NaN
+* ● (grey, during validation) = Validation in progress
+* Yellow border = Depth warning - some requested depths exceed seafloor
+
+**Color Scheme:**
+```css
+/* Status Colors */
+--status-inside: #28a745;        /* Green */
+--status-extrapolated: #fd7e14;  /* Orange */
+--status-outside: #dc3545;       /* Red */
+--status-validating: #999999;    /* Grey */
+--status-depth-warning: #ffc107; /* Yellow (border) */
+
+/* Badge Backgrounds */
+--badge-inside-bg: #d4edda;
+--badge-extrapolated-bg: #fff3cd;
+--badge-outside-bg: #f8d7da;
 ```
 
 ### 9.6 Downloads Page: Full View
