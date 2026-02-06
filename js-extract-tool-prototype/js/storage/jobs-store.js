@@ -120,6 +120,15 @@ export async function getJob(jobId) {
 }
 
 /**
+ * Alias for getJob (for compatibility with csv-generator.js)
+ * @param {string} jobId
+ * @returns {Promise<Object|null>}
+ */
+export async function getJobById(jobId) {
+    return getJob(jobId);
+}
+
+/**
  * Get all jobs, optionally filtered by status
  * @param {string|null} status - Filter by status (null for all)
  * @returns {Promise<Array>}
@@ -326,16 +335,19 @@ export async function clearJobError(jobId) {
 /**
  * Update aggregation progress
  * @param {string} jobId
- * @param {string} period - 'daily' or 'monthly'
- * @param {number} percent - 0-100
+ * @param {Object} progressInfo - Progress information {period, percent, status, message, etc.}
  * @returns {Promise<Object>}
  */
-export async function updateAggregationProgress(jobId, period, percent) {
+export async function updateJobAggregationProgress(jobId, progressInfo) {
     const updates = {
         aggregationProgress: {
-            period,
-            percent: Math.min(100, Math.max(0, percent)),
-            status: 'computing'
+            period: progressInfo.period,
+            percent: Math.min(100, Math.max(0, progressInfo.percent || 0)),
+            status: progressInfo.status || 'computing',
+            message: progressInfo.message || '',
+            startedTimestamp: progressInfo.startedTimestamp || null,
+            completedTimestamp: progressInfo.completedTimestamp || null,
+            error: progressInfo.error || null
         }
     };
 

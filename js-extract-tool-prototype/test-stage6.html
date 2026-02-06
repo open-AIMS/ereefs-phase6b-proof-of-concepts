@@ -1,0 +1,134 @@
+<!-- test-stage6.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stage 6 Test - CSV Generation</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        button { padding: 10px; margin: 5px; }
+        .output { background: #f5f5f5; padding: 10px; margin: 10px 0; max-height: 400px; overflow: auto; }
+        .progress { background: #e0e0e0; height: 30px; border-radius: 5px; margin: 10px 0; }
+        .progress-bar { background: #4CAF50; height: 100%; border-radius: 5px; transition: width 0.3s; }
+    </style>
+</head>
+<body>
+    <h1>Stage 6 Test - CSV Generation & Aggregation</h1>
+    
+    <div id="jobs"></div>
+    
+    <div id="controls" style="display:none;">
+        <h3>Selected Job: <span id="selected-job"></span></h3>
+        
+        <button onclick="testNativeCSV()">1. Generate Native CSV (view)</button>
+        <button onclick="downloadNative()">2. Download Native CSV</button>
+        <button onclick="downloadMeta()">3. Download Metadata</button>
+        <br>
+        <button onclick="startDailyAgg()">4. Compute Daily Aggregation</button>
+        <button onclick="startMonthlyAgg()">5. Compute Monthly Aggregation</button>
+        <br>
+        <button onclick="downloadDaily()">6. Download Daily CSV</button>
+        <button onclick="downloadMonthly()">7. Download Monthly CSV</button>
+        
+        <div class="progress">
+            <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <div id="progress-text"></div>
+        
+        <h3>Output Preview:</h3>
+        <pre id="output" class="output"></pre>
+    </div>
+
+    <script type="module">
+        import { downloadNativeCSV, downloadAggregatedCSV, downloadMetadata, generateNativeCSV } from './js/services/csv-generator.js';
+        import { computeAggregation } from './js/services/aggregation-service.js';
+        import { getJobs } from './js/storage/jobs-store.js';
+        
+        let selectedJobId = null;
+        
+        // Load jobs on page load
+        async function loadJobs() {
+            const jobs = await getJobs();
+            const completedJobs = jobs.filter(j => j.status === 'completed');
+            
+            const jobsDiv = document.getElementById('jobs');
+            
+            if (completedJobs.length === 0) {
+                jobsDiv.innerHTML = '<p style="color:red;">No completed jobs found. Please complete Stage 5 download first.</p>';
+                return;
+            }
+            
+            jobsDiv.innerHTML = '<h3>Select a completed job:</h3>';
+            completedJobs.forEach(job => {
+                const button = document.createElement('button');
+                button.textContent = `${job.title || 'Untitled'} (${job.sites.length} sites, ${job.completedChunks.length}/${job.totalChunks} chunks)`;
+                button.onclick = () => selectJob(job);
+                jobsDiv.appendChild(button);
+            });
+        }
+        
+        function selectJob(job) {
+            selectedJobId = job.jobId;
+            document.getElementById('selected-job').textContent = job.title || job.jobId;
+            document.getElementById('controls').style.display = 'block';
+        }
+        
+        window.testNativeCSV = async function() {
+            const output = document.getElementById('output');
+            output.textContent = 'Generating CSV...';
+            
+            const blob = await generateNativeCSV(selectedJobId);
+            const text = await blob.text();
+            
+            output.textContent = `CSV Generated: ${blob.size} bytes\n\n` + text.substring(0, 2000) + '\n\n... (truncated)';
+        };
+        
+        window.downloadNative = async function() {
+            await downloadNativeCSV(selectedJobId);
+            document.getElementById('output').textContent = 'Native CSV downloaded!';
+        };
+        
+        window.downloadMeta = async function() {
+            await downloadMetadata(selectedJobId);
+            document.getElementById('output').textContent = 'Metadata downloaded!';
+        };
+        
+        window.startDailyAgg = async function() {
+            document.getElementById('output').textContent = 'Starting daily aggregation...';
+            await computeAggregation(selectedJobId, 'daily', ['mean', 'min', 'max', 'median']);
+        };
+        
+        window.startMonthlyAgg = async function() {
+            document.getElementById('output').textContent = 'Starting monthly aggregation...';
+            await computeAggregation(selectedJobId, 'monthly', ['mean', 'min', 'max', 'median', 'p5', 'p95']);
+        };
+        
+        window.downloadDaily = async function() {
+            await downloadAggregatedCSV(selectedJobId, 'daily');
+            document.getElementById('output').textContent = 'Daily aggregation CSV downloaded!';
+        };
+        
+        window.downloadMonthly = async function() {
+            await downloadAggregatedCSV(selectedJobId, 'monthly');
+            document.getElementById('output').textContent = 'Monthly aggregation CSV downloaded!';
+        };
+        
+        // Listen for aggregation progress
+        window.addEventListener('aggregationProgress', (e) => {
+            const bar = document.getElementById('progress-bar');
+            const text = document.getElementById('progress-text');
+            bar.style.width = e.detail.percent + '%';
+            text.textContent = `${e.detail.percent}% - ${e.detail.message}`;
+        });
+        
+        window.addEventListener('aggregationComplete', (e) => {
+            document.getElementById('output').textContent = `Aggregation complete for ${e.detail.period}!`;
+        });
+        
+        window.addEventListener('aggregationError', (e) => {
+            document.getElementById('output').textContent = `Error: ${e.detail.error}`;
+        });
+        
+        loadJobs();
+    </script>
+</body>
+</html>

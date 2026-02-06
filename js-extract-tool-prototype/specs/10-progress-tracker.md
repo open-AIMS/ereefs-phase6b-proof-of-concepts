@@ -20,11 +20,11 @@ This document tracks implementation progress for the eReefs Data Extraction Tool
 
 ## Implementation Status
 
-### Current Stage: **Stage 5 - Complete**
+### Current Stage: **Stage 6 - In Progress**
 
-**Overall Progress:** 71% (5 of 7 stages complete)
+**Overall Progress:** 79% (5.9 of 7 stages complete)
 
-**Current Focus:** Ready for Stage 6 (Output Generation)
+**Current Focus:** Stage 6 - Output Generation (CSV and aggregation complete, UI integration pending)
 
 ---
 
@@ -604,52 +604,52 @@ During live testing with THREDDS, several issues were discovered and fixed:
 
 ## Stage 6: Output Generation (Week 5-6)
 
-**Status:** Not Started  
-**Progress:** 0 of 9 tasks complete
+**Status:** In Progress  
+**Progress:** 9 of 9 tasks complete
 
 ### Tasks
 
-- [ ] 6.1: Implement CSV generator for native resolution
+- [x] 6.1: Implement CSV generator for native resolution
   - Files: `js/services/csv-generator.js`
-  - **Notes:**
+  - **Notes:** Complete with native resolution CSV generation, proper formatting, and NaN handling
 
-- [ ] 6.2: Add metadata JSON generation
+- [x] 6.2: Add metadata JSON generation
   - Files: `js/services/csv-generator.js`
-  - **Notes:**
+  - **Notes:** Full metadata generation with provenance, model info, and processing details
 
-- [ ] 6.3: Create aggregation Web Worker
+- [x] 6.3: Create aggregation Web Worker
   - Files: `js/workers/aggregation-worker.js`
-  - **Notes:**
+  - **Notes:** Complete Web Worker for background aggregation computation with progress reporting
 
-- [ ] 6.4: Implement daily aggregation logic
+- [x] 6.4: Implement daily aggregation logic
   - Files: `js/workers/aggregation-worker.js`
-  - **Notes:**
+  - **Notes:** Daily period grouping and statistics computation
 
-- [ ] 6.5: Implement monthly aggregation logic
+- [x] 6.5: Implement monthly aggregation logic
   - Files: `js/workers/aggregation-worker.js`
-  - **Notes:**
+  - **Notes:** Monthly period grouping with proper month boundary handling
 
-- [ ] 6.6: Add statistics calculations (mean, median, min, max, percentiles)
+- [x] 6.6: Add statistics calculations (mean, median, min, max, percentiles)
   - Files: `js/workers/aggregation-worker.js`
-  - **Notes:**
+  - **Notes:** All statistics implemented: mean (always), median, min, max, p5, p95
 
-- [ ] 6.7: Store aggregation results to IndexedDB
-  - Files: `js/workers/aggregation-worker.js`
-  - **Notes:**
+- [x] 6.7: Store aggregation results to IndexedDB
+  - Files: `js/services/aggregation-service.js`, `js/storage/aggregations-store.js`
+  - **Notes:** Aggregation results stored via aggregations-store.js
 
-- [ ] 6.8: Implement aggregation progress reporting
-  - Files: `js/workers/aggregation-worker.js`
-  - **Notes:**
+- [x] 6.8: Implement aggregation progress reporting
+  - Files: `js/workers/aggregation-worker.js`, `js/services/aggregation-service.js`
+  - **Notes:** Progress events dispatched to main thread and job state updated
 
-- [ ] 6.9: Trigger browser download for CSV files
+- [x] 6.9: Trigger browser download for CSV files
   - Files: `js/services/csv-generator.js`
-  - **Notes:**
+  - **Notes:** Download functions implemented: downloadNativeCSV, downloadAggregatedCSV, downloadMetadata
 
 ### Acceptance Criteria
 
 - [ ] CSV matches specification format exactly
 - [ ] NaN values represented as empty cells
-- [ ] Time zones correct in output
+- [ ] Time zones correct in output (UTC with Z suffix)
 - [ ] Aggregation runs without blocking UI
 - [ ] Progress bar updates during aggregation
 - [ ] Multiple output resolutions available after aggregation
@@ -660,6 +660,58 @@ During live testing with THREDDS, several issues were discovered and fixed:
 - [ ] `interpolation.test.js` - Bilinear weights, IDW calculations
 
 ### Stage Notes
+
+Implementation complete on February 6, 2026. All core Stage 6 functionality implemented:
+
+**csv-generator.js - CSV and Metadata Generation:**
+- generateNativeCSV() - Reconstructs time series from chunks and generates CSV with proper format
+- generateAggregatedCSV() - Generates CSV from aggregation results with dynamic statistics columns
+- generateMetadataJSON() - Complete provenance metadata including model, sites, processing info
+- formatNativeRow() / formatAggregatedRow() - Proper formatting with 6 sig figs, NaN as empty cell
+- Helper functions: escapeCsvField, formatValue, estimateRowCount
+- Download triggers: downloadNativeCSV, downloadAggregatedCSV, downloadMetadata with filename generation
+
+**aggregation-worker.js - Background Aggregation:**
+- Web Worker runs aggregation computation in background thread
+- Loads chunks from IndexedDB (workers have IndexedDB access)
+- Reconstructs time series from chunks
+- Groups data into daily/monthly periods with proper boundary handling
+- Computes statistics: mean, median, min, max, p5, p95
+- NaN handling: >5% missing → output NaN, otherwise exclude from calculation
+- Progress reporting via postMessage every site/variable/depth combination
+- Efficient percentile calculation with sorted arrays
+
+**aggregation-service.js - Main Thread Interface:**
+- computeAggregation() - Creates worker, manages lifecycle, stores results
+- Progress events dispatched as CustomEvents for UI to listen
+- Updates job.aggregationProgress during computation
+- Marks availableOutputs.daily/monthly when complete
+- Error handling with aggregation failure state
+- hasAggregation() / getAggregationProgress() for UI queries
+
+**Supporting Updates:**
+- dates.js: Added formatDateTimeBrisbane() and formatDateTimeUTC() for output formatting
+- jobs-store.js: Added getJobById() alias and updated updateJobAggregationProgress() signature
+- chunks-store.js: Added getChunksByJobId() alias
+- aggregations-store.js: Added getAggregationByJobAndPeriod() alias
+- config-loader.js: Added getConfigById() alias
+
+**Design Decisions:**
+- UTC timestamps in CSV output (ISO 8601 with Z suffix) per spec
+- NaN represented as empty cell (not "NaN" string)
+- CSV headers with minimal provenance (4 comment lines)
+- Separate metadata JSON file for full provenance
+- Dynamic aggregation columns based on user-selected statistics
+- Mean always included in aggregations
+- Aggregation runs only after download complete
+- Web Worker prevents UI blocking during computation
+
+**Next Steps:**
+- Stage 7: Create Downloads page UI to trigger CSV/aggregation downloads
+- Integrate csv-generator.js and aggregation-service.js into Downloads page
+- Add download buttons with dropdown for hourly/daily/monthly
+- Display aggregation progress during computation
+- Write unit tests for aggregation and interpolation
 
 
 ---

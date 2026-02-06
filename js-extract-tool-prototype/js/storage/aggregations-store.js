@@ -103,6 +103,16 @@ export async function getAggregation(jobId, period) {
 }
 
 /**
+ * Alias for getAggregation (for compatibility with csv-generator.js)
+ * @param {string} jobId
+ * @param {string} period - 'daily' or 'monthly'
+ * @returns {Promise<Object|null>}
+ */
+export async function getAggregationByJobAndPeriod(jobId, period) {
+    return getAggregation(jobId, period);
+}
+
+/**
  * Get all aggregations for a job
  * @param {string} jobId
  * @returns {Promise<Array>}

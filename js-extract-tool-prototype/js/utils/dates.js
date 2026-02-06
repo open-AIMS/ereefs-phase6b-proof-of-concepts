@@ -201,3 +201,53 @@ export function parseDate(dateStr) {
     
     return formatDateISO(date);
 }
+
+/**
+ * Format timestamp as Brisbane time for display
+ * @param {number|string|Date} timestamp - Timestamp (ms since epoch, ISO string, or Date object)
+ * @returns {string} Formatted datetime in Brisbane timezone (ISO 8601 with +10:00)
+ */
+export function formatDateTimeBrisbane(timestamp) {
+    let date;
+    
+    if (typeof timestamp === 'number') {
+        date = new Date(timestamp);
+    } else if (typeof timestamp === 'string') {
+        date = new Date(timestamp);
+    } else if (timestamp instanceof Date) {
+        date = timestamp;
+    } else {
+        throw new Error('Invalid timestamp type');
+    }
+    
+    // Get UTC components
+    const year = date.getUTCFullYear();
+    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(date.getUTCDate()).padStart(2, '0');
+    const hours = String(date.getUTCHours() + BRISBANE_OFFSET_HOURS).padStart(2, '0');
+    const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+    const seconds = String(date.getUTCSeconds()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}+10:00`;
+}
+
+/**
+ * Format timestamp as UTC time for CSV output
+ * @param {number|string|Date} timestamp - Timestamp (ms since epoch, ISO string, or Date object)
+ * @returns {string} Formatted datetime in UTC (ISO 8601 with Z suffix)
+ */
+export function formatDateTimeUTC(timestamp) {
+    let date;
+    
+    if (typeof timestamp === 'number') {
+        date = new Date(timestamp);
+    } else if (typeof timestamp === 'string') {
+        date = new Date(timestamp);
+    } else if (timestamp instanceof Date) {
+        date = timestamp;
+    } else {
+        throw new Error('Invalid timestamp type');
+    }
+    
+    return date.toISOString();
+}

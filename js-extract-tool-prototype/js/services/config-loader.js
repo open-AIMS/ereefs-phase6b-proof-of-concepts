@@ -56,6 +56,15 @@ export async function getModelConfig(modelId) {
 }
 
 /**
+ * Alias for getModelConfig (for compatibility with csv-generator.js)
+ * @param {string} modelId - Model identifier
+ * @returns {Promise<Object>} Model configuration
+ */
+export async function getConfigById(modelId) {
+    return getModelConfig(modelId);
+}
+
+/**
  * Get all available models
  * @returns {Promise<Array>} Array of model configurations
  */

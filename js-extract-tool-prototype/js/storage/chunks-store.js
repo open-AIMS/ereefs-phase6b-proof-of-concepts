@@ -102,6 +102,15 @@ export async function getChunksForJob(jobId) {
 }
 
 /**
+ * Alias for getChunksForJob (for compatibility with csv-generator.js)
+ * @param {string} jobId
+ * @returns {Promise<Array>}
+ */
+export async function getChunksByJobId(jobId) {
+    return getChunksForJob(jobId);
+}
+
+/**
  * Get a specific chunk by job ID and chunk index
  * @param {string} jobId
  * @param {number} chunkIndex
