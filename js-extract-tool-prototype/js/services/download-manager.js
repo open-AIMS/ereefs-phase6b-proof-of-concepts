@@ -648,6 +648,28 @@ export async function resumeDownload(jobId, model) {
 }
 
 /**
+ * Resume a job (convenience wrapper)
+ * @param {string} jobId - Job ID
+ * @returns {Promise<void>}
+ */
+export async function resumeJob(jobId) {
+    // Get job to find model
+    const job = await getJob(jobId);
+    if (!job) {
+        throw new Error(`Job ${jobId} not found`);
+    }
+    
+    // Get model config
+    const { getConfigById } = await import('./config-loader.js');
+    const model = await getConfigById(job.modelId);
+    if (!model) {
+        throw new Error(`Model ${job.modelId} not found`);
+    }
+    
+    return resumeDownload(jobId, model);
+}
+
+/**
  * Get estimated time remaining for active download
  * 
  * @param {string} jobId - Job ID

@@ -181,6 +181,15 @@ export async function deleteChunksForJob(jobId) {
 }
 
 /**
+ * Alias for deleteChunksForJob
+ * @param {string} jobId
+ * @returns {Promise<number>} Number of chunks deleted
+ */
+export async function deleteChunksByJobId(jobId) {
+    return deleteChunksForJob(jobId);
+}
+
+/**
  * Count chunks for a job
  * @param {string} jobId
  * @returns {Promise<number>}

@@ -8,6 +8,7 @@ import { initHeader } from './components/header.js';
 import { initNavigation } from './components/navigation.js';
 import { renderLandingPage } from './components/landing/landing-page.js';
 import { Wizard } from './components/wizard/wizard.js';
+import { renderDownloadsPage } from './components/downloads/downloads-page.js';
 
 /**
  * Initialize the application
@@ -53,7 +54,12 @@ function registerRoutes() {
         console.log('Navigating to: Downloads');
         // Remove landing hero if it exists
         cleanupLandingHero();
-        renderPlaceholder('Download Manager', 'The download manager will be implemented in Stage 7');
+        
+        const mainContent = document.getElementById('main-content');
+        if (mainContent) {
+            mainContent.innerHTML = '';
+            renderDownloadsPage(mainContent);
+        }
     });
 }
 

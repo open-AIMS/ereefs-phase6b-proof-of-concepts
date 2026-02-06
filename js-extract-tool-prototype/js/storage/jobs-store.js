@@ -160,6 +160,14 @@ export async function getJobs(status = null) {
 }
 
 /**
+ * Alias for getJobs() with no filter
+ * @returns {Promise<Array>}
+ */
+export async function getAllJobs() {
+    return getJobs(null);
+}
+
+/**
  * Update a job
  * @param {string} jobId
  * @param {Object} updates - Fields to update
@@ -425,4 +433,59 @@ function generateJobId() {
         const v = c === 'x' ? r : (r & 0x3 | 0x8);
         return v.toString(16);
     });
+}
+
+/**
+ * Cancel a job
+ * @param {string} jobId
+ * @returns {Promise<Object>}
+ */
+export async function cancelJob(jobId) {
+    return updateJobStatus(jobId, JOB_STATUS.CANCELLED);
+}
+
+/**
+ * Retry a failed or cancelled job
+ * @param {string} jobId
+ * @returns {Promise<Object>}
+ */
+export async function retryJob(jobId) {
+    const job = await getJob(jobId);
+    if (!job) {
+        throw new Error(`Job not found: ${jobId}`);
+    }
+
+    // Clear error
+    job.error = null;
+    
+    // Determine next chunk to download
+    // Resume from last completed chunk
+    job.currentChunk = Math.max(...job.completedChunks, -1) + 1;
+    
+    // Update status
+    job.status = JOB_STATUS.DOWNLOADING;
+
+    return updateJob(jobId, job);
+}
+
+/**
+ * Remove a job and all associated data
+ * @param {string} jobId
+ * @returns {Promise<void>}
+ */
+export async function removeJob(jobId) {
+    // Import here to avoid circular dependency
+    const { deleteChunksByJobId } = await import('./chunks-store.js');
+    const { deleteAggregationsByJobId } = await import('./aggregations-store.js');
+    
+    // Delete all associated chunks
+    await deleteChunksByJobId(jobId);
+    
+    // Delete all associated aggregations
+    await deleteAggregationsByJobId(jobId);
+    
+    // Delete the job itself
+    await deleteJob(jobId);
+    
+    console.log(`Job and all associated data removed: ${jobId}`);
 }

@@ -20,11 +20,11 @@ This document tracks implementation progress for the eReefs Data Extraction Tool
 
 ## Implementation Status
 
-### Current Stage: **Stage 6 - In Progress**
+### Current Stage: **Stage 7 - In Progress**
 
-**Overall Progress:** 79% (5.9 of 7 stages complete)
+**Overall Progress:** 86% (6.7 of 7 stages complete)
 
-**Current Focus:** Stage 6 - Output Generation (CSV and aggregation complete, UI integration pending)
+**Current Focus:** Stage 7 - Downloads Page & Polish (core functionality complete, testing and polish remaining)
 
 ---
 
@@ -718,71 +718,113 @@ Implementation complete on February 6, 2026. All core Stage 6 functionality impl
 
 ## Stage 7: Downloads Page & Polish (Week 6-7)
 
-**Status:** Not Started  
-**Progress:** 0 of 13 tasks complete
+**Status:** In Progress  
+**Progress:** 9 of 13 tasks complete
 
 ### Tasks
 
-- [ ] 7.1: Create Downloads page layout
+- [x] 7.1: Create Downloads page layout
   - Files: `js/components/downloads/downloads-page.js`
-  - **Notes:**
+  - **Notes:** Full page component with job loading, empty state, and refresh logic
 
-- [ ] 7.2: Implement job card component
+- [x] 7.2: Implement job card component
   - Files: `js/components/downloads/job-card.js`
-  - **Notes:**
+  - **Notes:** Complete job card with all states (pending, downloading, completed, failed, cancelled)
 
-- [ ] 7.3: Add progress bar for active downloads
+- [x] 7.3: Add progress bar for active downloads
   - Files: `js/components/downloads/job-card.js`
-  - **Notes:**
+  - **Notes:** Progress bar with percentage and time remaining estimate
 
-- [ ] 7.4: Implement aggregation trigger UI
+- [x] 7.4: Implement aggregation trigger UI
+  - Files: `js/components/downloads/job-card.js`, `js/components/downloads/job-actions.js`
+  - **Notes:** Dropdown button to trigger daily/monthly aggregation
+
+- [x] 7.5: Add aggregation progress display
   - Files: `js/components/downloads/job-card.js`
-  - **Notes:**
+  - **Notes:** Progress bar shown during aggregation computation
 
-- [ ] 7.5: Add aggregation progress display
+- [x] 7.6: Implement download dropdown (hourly, daily, monthly)
+  - Files: `js/components/downloads/job-card.js`, `js/components/downloads/job-actions.js`
+  - **Notes:** Dropdown with conditional items based on available outputs
+
+- [x] 7.7: Add storage age indicators
   - Files: `js/components/downloads/job-card.js`
-  - **Notes:**
+  - **Notes:** Color-coded badges (green/orange/red) based on job age
 
-- [ ] 7.6: Implement download dropdown (hourly, daily, monthly)
-  - Files: `js/components/downloads/job-actions.js`
-  - **Notes:**
+- [x] 7.8: Implement job removal
+  - Files: `js/components/downloads/job-actions.js`, `js/storage/jobs-store.js`
+  - **Notes:** Remove job with all associated chunks and aggregations
 
-- [ ] 7.7: Add storage age indicators
+- [x] 7.9: Add error display and retry
   - Files: `js/components/downloads/job-card.js`
-  - **Notes:**
-
-- [ ] 7.8: Implement job removal
-  - Files: `js/components/downloads/job-actions.js`
-  - **Notes:**
-
-- [ ] 7.9: Add error display and retry
-  - Files: `js/components/downloads/job-card.js`
-  - **Notes:**
+  - **Notes:** Error box with retry button for failed jobs
 
 - [ ] 7.10: Implement session recovery on page load
   - Files: `js/app.js`
-  - **Notes:**
+  - **Notes:** Downloads page already resumes in-progress jobs; need to add global session recovery
 
 - [ ] 7.11: Mobile responsive polish
   - Files: `css/*.css`
-  - **Notes:**
+  - **Notes:** Downloads page CSS has mobile styles; need to verify all pages
 
 - [ ] 7.12: Cross-browser testing
-  - **Notes:**
+  - **Notes:** Need to test in Chrome, Firefox, Safari, Edge
 
 - [ ] 7.13: Performance optimization
-  - **Notes:**
+  - **Notes:** Need to optimize large job lists and chunk reconstruction
 
 ### Acceptance Criteria
 
-- [ ] All job states displayed correctly
-- [ ] Aggregation can be triggered after download complete
-- [ ] Multiple CSV formats downloadable
-- [ ] Storage age warnings display correctly
+- [x] All job states displayed correctly
+- [x] Aggregation can be triggered after download complete
+- [x] Multiple CSV formats downloadable
+- [x] Storage age warnings display correctly
 - [ ] Works on mobile (basic functionality)
 - [ ] Works in Chrome, Firefox, Safari, Edge
 
 ### Stage Notes
+
+Implementation started February 6, 2026. Core functionality complete:
+
+**Downloads Page (downloads-page.js):**
+- Loads all jobs from IndexedDB on mount
+- Displays empty state when no jobs
+- Auto-resumes in-progress jobs
+- Subscribes to state changes for live updates
+
+**Job Card (job-card.js):**
+- Displays all job states with appropriate UI
+- Progress bars for downloading and aggregating
+- Storage age badges (green/orange/red)
+- Dropdown buttons for download and aggregation options
+- Conditional UI based on job status and available outputs
+- Error display with retry button
+
+**Job Actions (job-actions.js):**
+- Download handlers for native/aggregated CSV and metadata
+- Aggregation trigger with progress events
+- Notification system (loading, success, error)
+- Event listeners for aggregation progress
+
+**Storage Layer Updates:**
+- Added `getAllJobs()`, `cancelJob()`, `retryJob()`, `removeJob()` to jobs-store.js
+- Added `deleteChunksByJobId()` to chunks-store.js
+- Added `deleteAggregationsByJobId()` to aggregations-store.js
+- Added `resumeJob()` to download-manager.js
+
+**Styling (downloads.css):**
+- Complete responsive design
+- Progress bars with smooth animations
+- Status badges and storage age indicators
+- Dropdown menus for actions
+- Notification system styling
+- Mobile-first approach with flexbox
+
+**Remaining Tasks:**
+- Session recovery (task 7.10): Need global init in app.js
+- Mobile polish (task 7.11): Test on actual mobile devices
+- Cross-browser testing (task 7.12): Manual testing required
+- Performance optimization (task 7.13): May need virtual scrolling for large job lists
 
 
 ---

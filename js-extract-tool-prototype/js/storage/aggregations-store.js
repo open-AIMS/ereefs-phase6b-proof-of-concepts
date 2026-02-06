@@ -182,6 +182,15 @@ export async function deleteAggregationsForJob(jobId) {
 }
 
 /**
+ * Alias for deleteAggregationsForJob
+ * @param {string} jobId
+ * @returns {Promise<number>} Number of aggregations deleted
+ */
+export async function deleteAggregationsByJobId(jobId) {
+    return deleteAggregationsForJob(jobId);
+}
+
+/**
  * Get aggregated time series for a site
  * @param {string} jobId
  * @param {string} period
