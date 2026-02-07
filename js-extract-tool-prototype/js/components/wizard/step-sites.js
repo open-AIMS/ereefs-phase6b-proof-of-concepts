@@ -242,9 +242,11 @@ export function StepSites(container, { onValidationChange }) {
         markerLayer.addTo(map);
         
         // Fit map to markers if we have any
+        // maxZoom: 12 prevents excessive zoom for single points
+        // (Grid resolution is 1-4 km; higher zoom levels are unnecessary)
         if (sites.length > 0) {
             try {
-                map.fitBounds(markerLayer.getBounds(), { padding: [20, 20] });
+                map.fitBounds(markerLayer.getBounds(), { padding: [20, 20], maxZoom: 12 });
             } catch (e) {
                 // Bounds may be invalid if all points are identical
             }

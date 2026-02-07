@@ -79,6 +79,32 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
   - **Root Cause:** CSV generator used `formatDateTimeUTC()` which outputs ISO8601 format with seconds and 'Z' suffix.
   - **Fix:** Created new function `formatDateTimeBrisbaneNoSeconds()` that converts UTC timestamps to Brisbane local time (UTC+10) and formats as YYYY-MM-DDTHH:MM (no seconds, no timezone suffix). Updated `formatNativeRow()` to use new function. Updated metadata to document Brisbane time format.
 
+- [x] **BUG-009:** Step 1 & 4 maps zoom too far for single point
+  - **Status:** 🟢 Fixed
+  - **Priority:** LOW
+  - **Date Reported:** 2026-02-08
+  - **Date Fixed:** 2026-02-08
+  - **Description:** When Step 1 (Add Sites) or Step 4 (Review) displays only a single site, the map auto-zooms ~6 levels too far (approaches maximum zoom), making the interface feel excessive for data with 1-4 km grid resolution.
+  - **Root Cause:** `fitBounds()` calls in both `addMarkersForSites()` (Step 4) and `refreshSitesOnMap()` (Step 1) had no `maxZoom` parameter, allowing Leaflet to zoom indefinitely for point features.
+  - **Fix:** Added `maxZoom: 12` parameter to `fitBounds()` options in both `step-review.js` and `step-sites.js`. Zoom level 12 provides reasonable coverage for 1-4 km grid resolution without excessive detail.
+
+- [x] **BUG-010:** Interpolation shows "bilinear" in CSV when "nearest" was selected
+  - **Status:** 🟢 Fixed
+  - **Priority:** HIGH
+  - **Date Reported:** 2026-02-08
+  - **Date Fixed:** 2026-02-08
+  - **Description:** CSV output shows `interpolation: bilinear` even when user selected "nearest neighbour" in Step 3. Step 4 map correctly shows single grid cell for nearest neighbour.
+  - **Root Cause:** `grid-lookup.js` line 208 hardcoded `method: 'bilinear'` for all "inside" points, ignoring the user's interpolation selection from Step 3.
+  - **Fix:** Modified `classifyPoint()` in grid-lookup.js to accept `interpolation` parameter and use it instead of hardcoding. Updated step-review.js to pass `wizardState.interpolation` to classifyPoint().
+
+- [x] **BUG-011:** Distance shows 0.00 km in CSV when Step 4 showed 2.98 km
+  - **Status:** 🟢 Fixed
+  - **Priority:** MEDIUM
+  - **Date Reported:** 2026-02-08
+  - **Date Fixed:** 2026-02-08
+  - **Description:** CSV output shows `distance_km: 0.00` for all sites, even though Step 4 validation table correctly displayed the distance to nearest grid cell (e.g., 2.98 km).
+  - **Root Cause:** In wizard.js line ~252, when mapping validation results to job config sites, the `distanceKm` field was not included in the mapping. CSV generator then fell back to `0` when the field was missing.
+  - **Fix:** Added `distanceKm: s.distanceKm || 0` to the site mapping in wizard.js so the validated distance is preserved in the job config and available for CSV output.
 
 ---
 

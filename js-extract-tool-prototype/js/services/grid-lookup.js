@@ -172,9 +172,10 @@ export class GridLookup {
      * @param {number} lat - Point latitude
      * @param {number} lon - Point longitude
      * @param {Array<number>} requestedDepths - Depths requested by user
+     * @param {string} interpolation - Interpolation method ('nearest' or 'bilinear')
      * @returns {Object} Classification result
      */
-    classifyPoint(lat, lon, requestedDepths = []) {
+    classifyPoint(lat, lon, requestedDepths = [], interpolation = 'nearest') {
         const maxExtrapolationKm = this.maxExtrapolationKm;
         
         // Find nearest wet cells
@@ -207,7 +208,7 @@ export class GridLookup {
                     cell: { i: cell.i, j: cell.j },
                     botz: cell.botz,
                     weights: calculateBilinearWeights(lat, lon, cell.corners),
-                    method: 'bilinear',
+                    method: interpolation,
                     distanceKm: cell.distance,
                     depthWarnings
                 };

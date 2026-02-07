@@ -259,8 +259,10 @@ export function StepReview(container, { onSubmit }) {
         });
         
         // Fit bounds if we have markers
+        // maxZoom: 12 prevents excessive zoom for single points
+        // (Grid resolution is 1-4 km; higher zoom levels are unnecessary)
         if (sites.length > 0) {
-            map.fitBounds(markerLayer.getBounds(), { padding: [20, 20] });
+            map.fitBounds(markerLayer.getBounds(), { padding: [20, 20], maxZoom: 12 });
         }
     }
     
@@ -402,7 +404,8 @@ export function StepReview(container, { onSubmit }) {
             const batch = sites.slice(i, Math.min(i + batchSize, sites.length));
             
             for (const site of batch) {
-                const classification = gridLookup.classifyPoint(site.lat, site.lon, depths);
+                const interpolation = wizardState.interpolation || 'nearest';
+                const classification = gridLookup.classifyPoint(site.lat, site.lon, depths, interpolation);
                 
                 // Determine depth warnings
                 let depthWarnings = [];

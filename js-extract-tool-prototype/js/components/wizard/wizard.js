@@ -226,6 +226,7 @@ export function Wizard(container) {
                     nearestCells: s.nearestCells,
                     weights: s.weights,
                     method: s.method,
+                    distanceKm: s.distanceKm || 0,
                     botz: s.botz,
                     depthWarnings: s.depthWarnings
                 })),
