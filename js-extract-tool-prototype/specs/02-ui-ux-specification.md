@@ -475,7 +475,7 @@ Left panel: Interactive validation map
   * Red: Outside grid (too far from wet cells)
   * Grey: Validating (during validation)
   * Yellow border: Depth warning (some depths exceed seafloor)
-* Map legend explaining colors
+* Map legend explaining colors and grid cells (when debug visualization enabled)
 * Click marker to show popup with:
   * Site name, coordinates
   * Status and distance to water
@@ -1136,9 +1136,14 @@ The UI allows users to submit multiple jobs but processes them one at a time to 
 ```
 
 **Legend for Map Markers:**
+
+First line:
 * ●green (g) = Inside Grid - site in wet grid cell
 * ●orange (o) = Extrapolated - site on land, values estimated from nearby wet cells
 * ●red (r) = Outside Grid - site too far from wet cells, will return NaN
+
+Second line (with debug visualization enabled):
+* ●black = Model grid cells - grid cell centroids that will be sampled
 * ● (grey, during validation) = Validation in progress
 * Yellow border = Depth warning - some requested depths exceed seafloor
 

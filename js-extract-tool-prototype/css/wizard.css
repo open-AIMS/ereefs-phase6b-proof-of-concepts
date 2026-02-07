@@ -853,6 +853,7 @@
 
 .map-legend {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--spacing-lg);
     font-size: var(--font-size-sm);
     color: var(--color-muted);
@@ -881,6 +882,17 @@
 
 .legend-dot.legend-outside {
     background-color: #dc3545;
+}
+
+.legend-dot.legend-grid-cell {
+    background-color: #000000;
+    opacity: 0.5;
+}
+
+.legend-item.legend-depth-warning {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
 }
 
 /* Validation Table Panel */

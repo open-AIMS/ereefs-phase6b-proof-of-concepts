@@ -75,9 +75,13 @@ export function StepReview(container, { onSubmit }) {
                     <div class="validation-map-panel">
                         <div id="validation-map" class="validation-map"></div>
                         <div class="map-legend">
+                            <!-- First line: site status markers -->
                             <span class="legend-item"><span class="legend-dot legend-inside"></span> Inside Grid</span>
                             <span class="legend-item"><span class="legend-dot legend-extrapolate"></span> Extrapolated</span>
                             <span class="legend-item"><span class="legend-dot legend-outside"></span> Outside Grid</span>
+                            <!-- Second line: grid cells and other indicators -->
+                            <span class="legend-item"><span class="legend-dot legend-grid-cell"></span> Grid Cells</span>
+                            <span class="legend-item legend-depth-warning">Yellow border = Depth warning</span>
                         </div>
                     </div>
                     
