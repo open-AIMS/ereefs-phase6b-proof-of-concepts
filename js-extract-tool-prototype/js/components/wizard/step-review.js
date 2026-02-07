@@ -14,6 +14,14 @@
 import { getState, setState } from '../../state.js';
 import { GridLookup, fetchGridData } from '../../services/grid-lookup.js';
 
+// ============================================================================
+// DEBUG CONFIGURATION
+// Set to true to show grid cells that will be downloaded on the map.
+// This helps debug off-by-one errors and verify correct cell selection.
+// Set to false before production release.
+// ============================================================================
+const DEBUG_SHOW_GRID_CELLS = true;
+
 // Cache for grid data by model ID (session-scoped)
 const gridCache = new Map();
 
@@ -33,6 +41,8 @@ export function StepReview(container, { onSubmit }) {
     let map = null;
     let markerLayer = null;
     let boundaryLayer = null;
+    let gridCellLayer = null;  // DEBUG: Layer for grid cell preview dots
+    let cachedGridData = null; // DEBUG: Cached grid data for cell visualization
     
     element.innerHTML = `
         <h2>Step 4: Review & Submit</h2>
@@ -186,6 +196,11 @@ export function StepReview(container, { onSubmit }) {
         // Create marker layer
         markerLayer = L.featureGroup().addTo(map);
         
+        // DEBUG: Create grid cell layer (added first so it's behind markers)
+        if (DEBUG_SHOW_GRID_CELLS) {
+            gridCellLayer = L.featureGroup().addTo(map);
+        }
+        
         // Load and add GBR4 boundary
         loadBoundary();
         
@@ -298,6 +313,15 @@ export function StepReview(container, { onSubmit }) {
         if (cachedValidation && !shouldRevalidate(cachedValidation)) {
             console.log('[Step 4] Using cached validation results');
             validationResults = cachedValidation.results;
+            
+            // DEBUG: Load grid data from cache for cell visualization
+            if (DEBUG_SHOW_GRID_CELLS) {
+                const model = wizardState.model;
+                if (gridCache.has(model.id)) {
+                    cachedGridData = gridCache.get(model.id);
+                }
+            }
+            
             // Defer event dispatch to next tick to ensure wizard event listener is attached
             setTimeout(() => onValidationComplete(cachedValidation), 0);
             return;
@@ -318,6 +342,11 @@ export function StepReview(container, { onSubmit }) {
                 console.log(`[Step 4] Fetching grid for model: ${model.id}`);
                 gridData = await fetchGridData(model);
                 gridCache.set(model.id, gridData);
+            }
+            
+            // DEBUG: Cache grid data for cell visualization
+            if (DEBUG_SHOW_GRID_CELLS) {
+                cachedGridData = gridData;
             }
             
             progressText.textContent = 'Building spatial index...';
@@ -506,6 +535,11 @@ export function StepReview(container, { onSubmit }) {
         
         // Update map markers with results
         addMarkersForSites(validation.results);
+        
+        // DEBUG: Show grid cells that will be downloaded
+        if (DEBUG_SHOW_GRID_CELLS && cachedGridData) {
+            showDebugGridCells(validation.results);
+        }
         
         // Update table
         renderTable(validation.results);
@@ -733,6 +767,149 @@ export function StepReview(container, { onSubmit }) {
         div.textContent = text;
         return div.innerHTML;
     }
+    
+    // ========================================================================
+    // DEBUG: Grid Cell Visualization
+    // Shows the cells that will be downloaded based on interpolation settings
+    // ========================================================================
+    
+    /**
+     * DEBUG: Show grid cells that will be downloaded on the map
+     * @param {Array} validationResults - Validated site results
+     */
+    function showDebugGridCells(validationResults) {
+        if (!gridCellLayer || !cachedGridData) {
+            console.warn('[DEBUG] Grid cell layer or cached grid data not available');
+            return;
+        }
+        
+        gridCellLayer.clearLayers();
+        
+        const interpolation = wizardState.interpolation || 'nearest';
+        const extrapolationEnabled = wizardState.extrapolation;
+        
+        // Collect unique cells to display (using Set with 'i,j' keys)
+        const cellsToShow = new Map(); // key: 'i,j', value: {i, j, lat, lon, reason}
+        
+        // PASS 1: Draw lines from sites to their contributing grid cells
+        let lineCount = 0;
+        
+        for (const site of validationResults) {
+            const siteCells = [];
+            
+            if (site.status === 'inside' && site.cell) {
+                // Site is inside grid - collect cell(s) based on interpolation method
+                const { i, j } = site.cell;
+                
+                if (interpolation === 'bilinear') {
+                    // Bilinear: 2x2 grid cells
+                    siteCells.push({ i, j });
+                    siteCells.push({ i: i + 1, j });
+                    siteCells.push({ i, j: j + 1 });
+                    siteCells.push({ i: i + 1, j: j + 1 });
+                    
+                    // Also add to cellsToShow map
+                    addCellToMap(cellsToShow, i, j, 'bilinear corner');
+                    addCellToMap(cellsToShow, i + 1, j, 'bilinear corner');
+                    addCellToMap(cellsToShow, i, j + 1, 'bilinear corner');
+                    addCellToMap(cellsToShow, i + 1, j + 1, 'bilinear corner');
+                } else {
+                    // Nearest neighbor - just the one cell
+                    siteCells.push({ i, j });
+                    addCellToMap(cellsToShow, i, j, 'nearest');
+                }
+            } else if (site.status === 'extrapolate' && extrapolationEnabled && site.nearestCells) {
+                // Extrapolation - use nearest cells
+                for (const cell of site.nearestCells) {
+                    siteCells.push({ i: cell.i, j: cell.j });
+                    addCellToMap(cellsToShow, cell.i, cell.j, 'extrapolation source');
+                }
+            }
+            // 'outside' sites don't contribute any cells
+            
+            // Draw lines from this site to its contributing cells
+            for (const cell of siteCells) {
+                const cellLat = cachedGridData.lat[cell.j]?.[cell.i];
+                const cellLon = cachedGridData.lon[cell.j]?.[cell.i];
+                
+                // Only draw line if cell coordinates are valid
+                if (cellLat !== undefined && cellLon !== undefined && 
+                    !isNaN(cellLat) && !isNaN(cellLon)) {
+                    
+                    const line = L.polyline(
+                        [[site.lat, site.lon], [cellLat, cellLon]],
+                        {
+                            color: '#666666',
+                            weight: 1,
+                            opacity: 0.4,
+                            dashArray: '4, 4'
+                        }
+                    );
+                    
+                    gridCellLayer.addLayer(line);
+                    lineCount++;
+                }
+            }
+        }
+        
+        console.log(`[DEBUG] Drew ${lineCount} lines connecting sites to grid cells`);
+        console.log(`[DEBUG] Showing ${cellsToShow.size} unique grid cells`);
+        
+        // PASS 2: Add markers for each unique cell
+        for (const [key, cell] of cellsToShow) {
+            const lat = cachedGridData.lat[cell.j]?.[cell.i];
+            const lon = cachedGridData.lon[cell.j]?.[cell.i];
+            
+            if (lat === undefined || lon === undefined || isNaN(lat) || isNaN(lon)) {
+                console.warn(`[DEBUG] Invalid coordinates for cell [${cell.i}, ${cell.j}]`);
+                continue;
+            }
+            
+            const marker = L.circleMarker([lat, lon], {
+                radius: 3,
+                fillColor: '#000000',
+                color: '#000000',
+                weight: 1,
+                opacity: 0.5,
+                fillOpacity: 0.5
+            });
+            
+            // Popup showing i,j and reason
+            marker.bindPopup(`
+                <strong>Grid Cell</strong><br>
+                i: ${cell.i}<br>
+                j: ${cell.j}<br>
+                Lat: ${lat.toFixed(4)}<br>
+                Lon: ${lon.toFixed(4)}<br>
+                Reason: ${cell.reason}
+            `);
+            
+            gridCellLayer.addLayer(marker);
+        }
+        
+        // Bring site markers to front (so they appear above lines and grid cells)
+        if (markerLayer) {
+            markerLayer.bringToFront();
+        }
+    }
+    
+    /**
+     * DEBUG: Add a cell to the map collection
+     * @param {Map} cellsToShow - Map of cells to display
+     * @param {number} i - Cell i index
+     * @param {number} j - Cell j index  
+     * @param {string} reason - Why this cell is included
+     */
+    function addCellToMap(cellsToShow, i, j, reason) {
+        const key = `${i},${j}`;
+        if (!cellsToShow.has(key)) {
+            cellsToShow.set(key, { i, j, reason });
+        }
+    }
+    
+    // ========================================================================
+    // END DEBUG
+    // ========================================================================
     
     // Expose method to check if validation is complete
     element.isValidationComplete = () => !isValidating && validationResults !== null;

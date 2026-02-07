@@ -591,7 +591,77 @@ GridLookup.classifyPoint() ───► validation ───► job.sites[]
 
 This data is cached in wizard state, embedded in the job on submission, and reused by the chunk manager to construct OpenDAP requests. **No re-classification occurs during download.**
 
-### 6.4 Wireframe
+### 6.4 Debug Grid Cell Visualization
+
+**Purpose:** Development/debugging feature to visualize which grid cells will be downloaded for each site.
+
+**Toggle:** Controlled by JavaScript constant `DEBUG_SHOW_GRID_CELLS` in `step-review.js`
+* Set to `true` to enable visualization
+* Set to `false` or remove code before production release
+
+**Visual Elements:**
+
+When enabled, the validation map displays:
+
+1. **Grid Cell Dots:**
+   * Small black circles (3px radius) at 50% opacity
+   * Positioned at grid cell centroids (lat/lon from THREDDS grid)
+   * Show only cells that will be downloaded for selected sites
+   * Rendered in a separate Leaflet layer below site markers
+
+2. **Connection Lines:**
+   * Gray dashed lines (`#666666`, 1px, 40% opacity)
+   * Connect each site marker to its contributing grid cells
+   * Dashed pattern (`dashArray: '4, 4'`) distinguishes from site markers
+   * Rendered below both grid cell dots and site markers
+
+**Grid Cells Shown:**
+
+Cells displayed depend on interpolation method and site classification:
+
+| Interpolation | Site Status | Cells Shown | Lines Drawn |
+|--------------|-------------|-------------|-------------|
+| Nearest neighbor | Inside | 1 cell (containing cell) | 1 line per site |
+| Bilinear | Inside | 2-4 cells (2×2 corners) | 2-4 lines per site |
+| IDW | Extrapolate | 2-4 cells (nearest wet) | 2-4 lines per site |
+| Any | Outside | None | None |
+
+**Interactivity:**
+
+* **Click grid cell dot:** Shows popup with:
+  * Grid cell index (i, j)
+  * Cell coordinates (lat, lon)
+  * Reason for inclusion (e.g., "nearest", "bilinear corner", "extrapolation source")
+
+* **Connection lines:** Non-interactive (no popups)
+
+**Z-Order (bottom to top):**
+1. Connection lines (gray dashed)
+2. Grid cell dots (black circles)
+3. Site markers (colored by status)
+
+**Console Output:**
+
+Debug messages logged during rendering:
+* Number of lines drawn
+* Number of unique grid cells shown
+
+**Use Cases:**
+
+* Verify correct cell selection for each interpolation method
+* Debug off-by-one errors in grid indexing
+* Confirm extrapolation uses appropriate nearby cells
+* Visual validation of bilinear 2×2 cell patterns
+
+**Implementation Notes:**
+
+* Grid data cached from validation (lat/lon arrays from THREDDS)
+* Cells deduplicated (multiple sites may share cells)
+* Only valid cells drawn (handles grid boundaries correctly)
+* Two-pass rendering: lines first, then cell dots
+* Site markers brought to front after rendering
+
+### 6.5 Wireframe
 
 See [§9.5 Step 4 Wireframe](#95-step-4-review-and-submit) for detailed layout.
 
