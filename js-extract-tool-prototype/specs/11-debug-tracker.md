@@ -20,7 +20,7 @@ This document tracks bugs, issues, and refinements discovered during testing and
 
 ---
 
-## Active Bugs
+## Bugs
 
 Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
 
@@ -34,40 +34,17 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
   - **Fixed:** 2026-02-07
   - **Notes:** Added `formatDateTimeLocal()` and `formatDuration()` functions to display completion time in local timezone (e.g., "2026-02-06 9:27 am") and show download duration (e.g., "2h 15m 30s")
 
----
-
-## Completed Fixes
-
-Mark bugs as complete when fixed and tested.
-
-- [x] **BUG-000:** Example bug entry format
+- [x] **BUG-003:** Submit button not enabled when returning to Step 4 with cached validation
   - **Fixed:** 2026-02-07
-  - **Notes:** Brief summary of the fix
+  - **Notes:** Deferred `validationComplete` event dispatch using `setTimeout(..., 0)` to ensure wizard event listener is attached before event fires
 
-- [x] **BUG-001:** Date range calculation off by 1 and single-day selection blocked
+- [x] **BUG-004:** Download progress not updating in UI
   - **Fixed:** 2026-02-07
-  - **Notes:** Changed validation from `<=` to `<` to allow same-day selection, added `+1` to duration calculation for inclusive range
+  - **Notes:** Added custom event system (`job-updated` event) dispatched when jobs are updated in IndexedDB. Downloads page listens for events and updates individual job cards without full page refresh. Added `recentChunkTimes` field to job object to track last 10 chunk durations for time remaining estimate.
 
-- [x] **BUG-002:** Download completion time unreadable and missing duration
+- [x] **BUG-005:** Progress bar expanding from center instead of left to right
   - **Fixed:** 2026-02-07
-  - **Notes:** Added `formatDateTimeLocal()` and `formatDuration()` functions to display completion time in local timezone (e.g., "2026-02-06 9:27 am") and show download duration (e.g., "2h 15m 30s")
-
----
-
-## Outstanding Stage 7 Tasks
-
-From implementation phase - not bugs, but incomplete features:
-
-- [ ] **7.10:** Session recovery on page load (global init in app.js)
-- [ ] **7.11:** Mobile responsive polish (test on actual devices)
-- [ ] **7.12:** Cross-browser testing (Chrome, Firefox, Safari, Edge)
-- [ ] **7.13:** Performance optimization (virtual scrolling for large job lists)
-
----
-
-## Testing Notes
-
-Record manual testing observations, browser-specific issues, performance concerns, etc.
+  - **Notes:** Added `position: relative` to `.progress-bar` container and `position: absolute`, `left: 0`, `top: 0` to `.progress-bar-fill` in downloads.css to ensure progress bar fill expands from left edge
 
 ---
 

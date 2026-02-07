@@ -90,6 +90,12 @@ export async function renderDownloadsPage(container) {
     subscribe((state) => {
         refreshJobsList(container);
     });
+    
+    // Listen for job updates from download manager
+    window.addEventListener('job-updated', (event) => {
+        const { jobId, job } = event.detail;
+        updateJobCard(container, jobId, job);
+    });
 }
 
 /**
@@ -122,4 +128,27 @@ async function refreshJobsList(container) {
     } catch (error) {
         console.error('Failed to refresh jobs list:', error);
     }
+}
+
+/**
+ * Update a specific job card without refreshing entire list
+ * @param {HTMLElement} container - Container element
+ * @param {string} jobId - Job ID to update
+ * @param {Object} job - Updated job data
+ */
+function updateJobCard(container, jobId, job) {
+    const listEl = container.querySelector('#downloads-list');
+    if (!listEl) return;
+    
+    // Find existing card
+    const existingCard = listEl.querySelector(`[data-job-id="${jobId}"]`);
+    if (!existingCard) {
+        // Job card doesn't exist yet - do a full refresh
+        refreshJobsList(container);
+        return;
+    }
+    
+    // Create new card and replace old one
+    const newCard = JobCard(job);
+    existingCard.replaceWith(newCard);
 }

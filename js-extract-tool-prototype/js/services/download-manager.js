@@ -10,7 +10,7 @@
  */
 
 import { constructOpenDAPUrl, parseASCIIResponse, reconstructMultiDimensionalArray } from './opendap.js';
-import { getJob, updateJobStatus, markChunkCompleted, markChunkFailed } from '../storage/jobs-store.js';
+import { getJob, updateJob, updateJobStatus, markChunkCompleted, markChunkFailed } from '../storage/jobs-store.js';
 import { storeChunk } from '../storage/chunks-store.js';
 
 /**
@@ -109,6 +109,12 @@ export async function startDownload(jobId, model) {
                 if (downloadState.chunkTimes.length > 10) {
                     downloadState.chunkTimes.shift();
                 }
+                
+                // Update job with recent chunk times for UI time estimate
+                await updateJob(jobId, { 
+                    recentChunkTimes: [...downloadState.chunkTimes],
+                    currentChunk: i + 1
+                });
                 
                 console.log(`[DownloadManager] Chunk ${i + 1}/${job.totalChunks} completed in ${Math.round(chunkDuration / 1000)}s`);
                 

@@ -64,6 +64,7 @@ export async function createJob(jobData) {
         completedChunks: [],
         failedChunks: [],
         currentChunk: 0,
+        recentChunkTimes: [], // Track last 10 chunk download times for time estimate
         
         // Error info
         error: null,
@@ -194,6 +195,12 @@ export async function updateJob(jobId, updates) {
 
             request.onsuccess = () => {
                 console.log(`Job updated: ${jobId}`);
+                
+                // Notify listeners that job was updated
+                window.dispatchEvent(new CustomEvent('job-updated', { 
+                    detail: { jobId, job: updatedJob } 
+                }));
+                
                 resolve(updatedJob);
             };
 

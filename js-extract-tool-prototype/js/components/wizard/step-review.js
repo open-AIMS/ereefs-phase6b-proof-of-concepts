@@ -298,7 +298,8 @@ export function StepReview(container, { onSubmit }) {
         if (cachedValidation && !shouldRevalidate(cachedValidation)) {
             console.log('[Step 4] Using cached validation results');
             validationResults = cachedValidation.results;
-            onValidationComplete(cachedValidation);
+            // Defer event dispatch to next tick to ensure wizard event listener is attached
+            setTimeout(() => onValidationComplete(cachedValidation), 0);
             return;
         }
         
