@@ -204,6 +204,8 @@ async function downloadChunk(chunk, model, job) {
         model: model,
         startDate: chunk.timeStart,
         endDate: chunk.timeEnd,
+        timeStartIndex: chunk.timeStartIndex,
+        timeEndIndex: chunk.timeEndIndex,
         variables: chunk.variables,
         depths: chunk.depths,
         spatialExtent: chunk.bbox

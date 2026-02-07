@@ -9,7 +9,7 @@ import { getJobById } from '../storage/jobs-store.js';
 import { getChunksByJobId } from '../storage/chunks-store.js';
 import { getAggregationByJobAndPeriod } from '../storage/aggregations-store.js';
 import { getConfigById } from './config-loader.js';
-import { formatDateTimeBrisbane, formatDateTimeUTC } from '../utils/dates.js';
+import { formatDateTimeBrisbane, formatDateTimeUTC, formatDateTimeBrisbaneNoSeconds } from '../utils/dates.js';
 
 /**
  * Generate CSV file for download (native resolution)
@@ -178,7 +178,7 @@ export async function generateMetadataJSON(jobId) {
         },
         conventions: {
             nanRepresentation: 'empty cell',
-            timezone: 'UTC (output), Australia/Brisbane (model)',
+            timezone: 'Australia/Brisbane (UTC+10, no DST) - format: YYYY-MM-DDTHH:MM (no seconds, no timezone suffix)',
             depthConvention: 'negative values indicate depth below surface (e.g., -10 = 10m deep)',
             csvFormat: 'long format (tidy data)',
             numericPrecision: {
@@ -301,7 +301,7 @@ function flattenAggregationData(aggregation, job) {
  */
 function formatNativeRow(row) {
     const parts = [
-        formatDateTimeUTC(row.datetime),
+        formatDateTimeBrisbaneNoSeconds(row.datetime),
         row.variable,
         row.depth,
         escapeCsvField(row.siteName),

@@ -383,9 +383,8 @@ Model time zones are specified in configuration (see [03-configuration-schema.md
 ### 3.3 Output Timestamps
 
 **Internal Storage & Output:**
-* All timestamps in CSV and metadata files are **UTC**.
-* Format: ISO 8601 with `Z` suffix (e.g., `2020-01-01T00:00Z`).
-* This ensures unambiguous interpretation by analysis tools (Python, R, Excel).
+* Internal date storage should be in **UTC** to stay aligned with the model.
+* The time stamps in the saved CSV file should be in local Brisbane time to make using the CSV file easier. YYYY-MM-DDTHH:MM (no seconds, no timezone suffix)
 
 **User Interface Display:**
 * The UI displays dates in **local time (UTC+10 / AEST)** to align with daily model files.
@@ -398,7 +397,7 @@ Model time zones are specified in configuration (see [03-configuration-schema.md
 
 ### 3.4 Timezone Consistency
 
-* **CSV/Metadata:** Always UTC (`Z`).
+* **CSV/Metadata:** Always AEST (UTC+10).
 * **UI Controls:** Always AEST (UTC+10).
 * **Metadata File:** Explicitly documents the AEST convention for the source model, but timestamps in the file remains UTC.
 

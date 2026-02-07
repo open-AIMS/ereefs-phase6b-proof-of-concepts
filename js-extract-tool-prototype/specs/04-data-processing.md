@@ -747,11 +747,17 @@ https://thredds.nci.org.au/thredds/dodsC/fx3/GBR4_H4p0_ABARRAr2_OBRAN2020_FG2Gv3
 
 **Steps:**
 
-1. **Calculate time indices:**
+1. **Get time indices:**
+   
+   **CRITICAL:** Use pre-calculated time indices from the chunk if available. Do NOT recalculate from date strings.
+   
    ```javascript
-   const timeStart = calculateTimeIndex(chunk.startDate, model.time);
-   const timeEnd = calculateTimeIndex(chunk.endDate, model.time);
+   // Prefer pre-calculated indices (preserves time precision)
+   const timeStart = chunk.timeStartIndex ?? calculateTimeIndex(chunk.startDate, model.time);
+   const timeEnd = chunk.timeEndIndex ?? calculateTimeIndex(chunk.endDate, model.time);
    ```
+   
+   **Why this matters:** Date strings may lose time-of-day precision (e.g., "2020-01-04" defaults to 00:00). For hourly models, a 4-day request (2020-01-01 to 2020-01-04) should include all 96 hours (ending at 2020-01-04T23:00), not just 72 hours (ending at 2020-01-04T00:00). Pre-calculated indices from the chunk manager already account for this.
 
 2. **Get depth indices:**
    ```javascript

@@ -58,17 +58,19 @@ const REQUEST_TIMEOUT_MS = 60000;
  * @param {Object} params.model - Model configuration
  * @param {string} params.startDate - Start date (ISO format)
  * @param {string} params.endDate - End date (ISO format)
+ * @param {number} params.timeStartIndex - Pre-calculated start time index (optional, will be calculated from startDate if not provided)
+ * @param {number} params.timeEndIndex - Pre-calculated end time index (optional, will be calculated from endDate if not provided)
  * @param {Array<string>} params.variables - Variable IDs to fetch
  * @param {Array<number>} params.depths - Depth values to fetch
  * @param {Object} params.spatialExtent - Spatial extent {iMin, iMax, jMin, jMax}
  * @returns {string} OpenDAP ASCII URL
  */
 export function constructOpenDAPUrl(params) {
-    const { model, startDate, endDate, variables, depths, spatialExtent } = params;
+    const { model, startDate, endDate, timeStartIndex, timeEndIndex, variables, depths, spatialExtent } = params;
     
-    // Calculate time indices
-    const timeStart = dateToTimeIndex(startDate, model.time);
-    const timeEnd = dateToTimeIndex(endDate, model.time);
+    // Use pre-calculated indices if provided, otherwise calculate from dates
+    const timeStart = (timeStartIndex !== undefined) ? timeStartIndex : dateToTimeIndex(startDate, model.time);
+    const timeEnd = (timeEndIndex !== undefined) ? timeEndIndex : dateToTimeIndex(endDate, model.time);
     
     // Get depth indices
     const depthIndices = depths.map(d => {

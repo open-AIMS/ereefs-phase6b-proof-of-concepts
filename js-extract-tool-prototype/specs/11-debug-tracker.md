@@ -46,6 +46,40 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
   - **Fixed:** 2026-02-07
   - **Notes:** Added `position: relative` to `.progress-bar` container and `position: absolute`, `left: 0`, `top: 0` to `.progress-bar-fill` in downloads.css to ensure progress bar fill expands from left edge
 
+- [x] **BUG-006:** Missing data - only first 4 time steps have values, rest empty
+  - **Status:** 🟢 Fixed
+  - **Priority:** CRITICAL
+  - **Date Reported:** 2026-02-07
+  - **Date Fixed:** 2026-02-07
+  - **Description:** Requesting 4-day extraction returns only 4 time steps with values instead of 96 (4 days × 24 hours). OpenDAP request showed incorrect time range.
+  - **Root Cause (Complete Chain):**
+    1. `chunk-manager.js` correctly calculated `timeStartIndex` and `timeEndIndex` (e.g., 81816:81911 = 96 hours)
+    2. But `download-manager.js` only passed `chunk.timeStart` and `chunk.timeEnd` (date strings) to OpenDAP URL constructor
+    3. `opendap.js` then **recalculated** time indices from those date strings instead of using the pre-calculated values
+    4. This recalculation used date-only strings (losing time component), resulting in 72 hours instead of 96
+  - **Fix:** Modified `constructOpenDAPUrl()` in opendap.js to accept optional `timeStartIndex` and `timeEndIndex` parameters. Modified `download-manager.js` to pass the pre-calculated indices from the chunk. OpenDAP URL now uses correct pre-calculated time ranges instead of recalculating from date strings.
+
+
+- [x] **BUG-007:** Wrong interpolation method recorded in CSV
+  - **Status:** 🟢 Fixed
+  - **Priority:** CRITICAL
+  - **Date Reported:** 2026-02-07
+  - **Date Fixed:** 2026-02-07
+  - **Description:** CSV shows `interpolation: bilinear` when user selected nearest neighbour. OpenDAP request downloads 3×3 pixels when 1×1 expected.
+  - **Root Cause:** Bounding box calculation in `calculateBoundingBox()` always expanded by 1 pixel regardless of interpolation method.
+  - **Fix:** Added conditional check for `jobConfig.interpolation`. Only expand bbox by 1 pixel when 'bilinear' is selected. For 'nearest', use exact cell indices without expansion.
+
+
+- [x] **BUG-008:** Datetime format in CSV - UTC with seconds instead of Brisbane local time
+  - **Status:** 🟢 Fixed
+  - **Priority:** MEDIUM
+  - **Date Reported:** 2026-02-07
+  - **Date Fixed:** 2026-02-07
+  - **Description:** CSV times in UTC format with seconds (e.g., `2019-12-31T14:00:00.000Z`) instead of Brisbane local time without seconds (e.g., `2020-01-01T00:00`). Causes user confusion when date selected is different from date in output.
+  - **Root Cause:** CSV generator used `formatDateTimeUTC()` which outputs ISO8601 format with seconds and 'Z' suffix.
+  - **Fix:** Created new function `formatDateTimeBrisbaneNoSeconds()` that converts UTC timestamps to Brisbane local time (UTC+10) and formats as YYYY-MM-DDTHH:MM (no seconds, no timezone suffix). Updated `formatNativeRow()` to use new function. Updated metadata to document Brisbane time format.
+
+
 ---
 
 ## Related Documents

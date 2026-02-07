@@ -8,7 +8,7 @@
  * - Depth handling (all depths per chunk)
  */
 
-import { calculateTimeIndex } from '../utils/dates.js';
+import { dateToTimeIndex } from '../utils/dates.js';
 import { haversineDistance } from '../utils/geometry.js';
 
 /**
@@ -31,7 +31,7 @@ const SPATIAL_CLUSTER_DISTANCE_KM = 50; // Roughly 100 pixels for GBR1 (~0.5km/p
  */
 export function createChunkingPlan(job, model) {
     // 1. Create spatial clusters
-    const spatialClusters = clusterSitesSpatially(job.sites);
+    const spatialClusters = clusterSitesSpatially(job.sites, job.interpolation);
     
     // 2. Create time chunks (aligned to daily boundaries)
     const timeChunks = createTimeChunks(job.startDate, job.endDate, model);
@@ -80,9 +80,10 @@ export function createChunkingPlan(job, model) {
  * 4. Create bounding boxes for each cluster
  * 
  * @param {Array} sites - Array of site objects with lat, lon, i, j
+ * @param {string} interpolation - Interpolation method ('nearest' or 'bilinear')
  * @returns {Array} Array of spatial clusters
  */
-function clusterSitesSpatially(sites) {
+function clusterSitesSpatially(sites, interpolation) {
     if (!sites || sites.length === 0) {
         return [];
     }
@@ -92,7 +93,7 @@ function clusterSitesSpatially(sites) {
         return [{
             clusterIndex: 0,
             sites: [0],
-            bbox: createBoundingBox([sites[0]])
+            bbox: createBoundingBox([sites[0]], interpolation)
         }];
     }
     
@@ -162,7 +163,7 @@ function clusterSitesSpatially(sites) {
         return {
             clusterIndex: index,
             sites: siteIndices,
-            bbox: createBoundingBox(siteObjects)
+            bbox: createBoundingBox(siteObjects, interpolation)
         };
     });
 }
@@ -171,9 +172,10 @@ function clusterSitesSpatially(sites) {
  * Create bounding box for a set of sites
  * 
  * @param {Array} sites - Array of site objects with i, j coordinates
+ * @param {string} interpolation - Interpolation method ('nearest' or 'bilinear')
  * @returns {Object} Bounding box with iMin, iMax, jMin, jMax
  */
-function createBoundingBox(sites) {
+function createBoundingBox(sites, interpolation) {
     if (!sites || sites.length === 0) {
         return { iMin: 0, iMax: 0, jMin: 0, jMax: 0 };
     }
@@ -190,14 +192,24 @@ function createBoundingBox(sites) {
         if (site.j > jMax) jMax = site.j;
     }
     
-    // Expand by 1 pixel for bilinear interpolation (if needed)
-    // This ensures we have corner data for interpolation
-    return {
-        iMin: Math.max(0, iMin - 1),
-        iMax: iMax + 1,
-        jMin: Math.max(0, jMin - 1),
-        jMax: jMax + 1
-    };
+    // Expand by 1 pixel for bilinear interpolation only
+    // For nearest neighbour, use exact cell indices
+    if (interpolation === 'bilinear') {
+        return {
+            iMin: Math.max(0, iMin - 1),
+            iMax: iMax + 1,
+            jMin: Math.max(0, jMin - 1),
+            jMax: jMax + 1
+        };
+    } else {
+        // Nearest neighbour - no expansion needed
+        return {
+            iMin: iMin,
+            iMax: iMax,
+            jMin: jMin,
+            jMax: jMax
+        };
+    }
 }
 
 /**
@@ -232,24 +244,35 @@ function createTimeChunks(startDate, endDate, model) {
     while (currentDate <= end) {
         const chunkStart = new Date(currentDate);
         const chunkEnd = new Date(currentDate);
+        // Add (daysPerChunk - 1) to get the last day of this chunk
+        // e.g., for 5-day chunk starting Jan 1: Jan 1 + 4 = Jan 5 (days 1,2,3,4,5)
         chunkEnd.setDate(chunkEnd.getDate() + daysPerChunk - 1);
         
-        // Clamp to end date
-        if (chunkEnd > end) {
-            chunkEnd.setTime(end.getTime());
+        // Clamp to user's requested end date
+        const userEndDate = new Date(endDate + 'T23:59:59+10:00');
+        if (chunkEnd > userEndDate) {
+            // Use the user's end date, not the chunk's calculated end
+            chunkEnd.setTime(userEndDate.getTime());
         }
         
         // Calculate time indices
-        const startIndex = calculateTimeIndex(
-            formatDate(chunkStart),
-            model.time.units,
-            model.time.resolution
-        );
-        const endIndex = calculateTimeIndex(
-            formatDate(chunkEnd),
-            model.time.units,
-            model.time.resolution
-        );
+        // For hourly data, we need full datetime to get all hours in the day
+        const startDateTime = formatDate(chunkStart) + 'T00:00:00+10:00';
+        let endDateTime;
+        if (model.time.resolution === 'hourly') {
+            // For hourly, get last hour of the day (23:00)
+            endDateTime = formatDate(chunkEnd) + 'T23:00:00+10:00';
+        } else {
+            // For daily, use midnight of the end day
+            endDateTime = formatDate(chunkEnd) + 'T00:00:00+10:00';
+        }
+        
+        console.log(`[ChunkManager] Time calculation: resolution=${model.time.resolution}, startDateTime=${startDateTime}, endDateTime=${endDateTime}`);
+        
+        const startIndex = dateToTimeIndex(startDateTime, model.time);
+        const endIndex = dateToTimeIndex(endDateTime, model.time);
+        
+        console.log(`[ChunkManager] Indices: startIndex=${startIndex}, endIndex=${endIndex}, count=${endIndex - startIndex + 1}`);
         
         chunks.push({
             startDate: formatDate(chunkStart),
@@ -275,6 +298,9 @@ function formatDate(date) {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
+    
+    console.log(`[ChunkManager] formatDate: input=${date.toISOString()}, local=${year}-${month}-${day}`);
+    
     return `${year}-${month}-${day}`;
 }
 

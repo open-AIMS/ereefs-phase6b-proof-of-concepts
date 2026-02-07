@@ -50,11 +50,18 @@ export function calculateTimeIndex(dateStr, timeUnits, resolution = 'hourly') {
     const diffMs = targetDate - baseDate;
     
     // Convert to appropriate units
+    // Note: eReefs models use "days since" units but may have hourly resolution
+    // For hourly data with "days" units, indices are fractional days (1 hour = 1/24 day)
     switch (unit.toLowerCase()) {
         case 'hours':
             return Math.floor(diffMs / (1000 * 60 * 60));
         case 'days':
-            return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            const daysDiff = diffMs / (1000 * 60 * 60 * 24);
+            // If resolution is hourly, convert days to hours (multiply by 24)
+            if (resolution === 'hourly') {
+                return Math.floor(daysDiff * 24);
+            }
+            return Math.floor(daysDiff);
         case 'seconds':
             return Math.floor(diffMs / 1000);
         default:
@@ -63,13 +70,44 @@ export function calculateTimeIndex(dateStr, timeUnits, resolution = 'hourly') {
 }
 
 /**
- * Calculate time index for OpenDAP request (legacy, calls calculateTimeIndex)
- * @param {string} dateStr - Date string in ISO format (e.g., "2020-01-15")
+ * Calculate time index for OpenDAP request
+ * 
+ * IMPORTANT: The time index is a 0-based array index from the START of the data,
+ * not an absolute offset from the "since" date in the units string.
+ * 
+ * For example, if units = "days since 1990-01-01" but data starts at 2010-09-01:
+ * - time[0] corresponds to 2010-09-01, NOT 1990-01-01
+ * - We calculate hours from model startDate to target date
+ * 
+ * @param {string} dateStr - Date string, can be date-only (YYYY-MM-DD) or full datetime with timezone
  * @param {Object} modelTimeConfig - Model time configuration from config
  * @returns {number} Time index for OpenDAP request
  */
 export function dateToTimeIndex(dateStr, modelTimeConfig) {
-    return calculateTimeIndex(dateStr, modelTimeConfig.units, modelTimeConfig.resolution);
+    // Parse target date - handle both date-only and full datetime strings
+    let targetDate;
+    if (dateStr.includes('T')) {
+        // Full datetime string - parse directly
+        targetDate = new Date(dateStr);
+    } else {
+        // Date-only string - assume midnight Brisbane time
+        targetDate = new Date(dateStr + 'T00:00:00+10:00');
+    }
+    
+    // Model start is always midnight Brisbane time
+    const modelStartDate = new Date(modelTimeConfig.startDate + 'T00:00:00+10:00');
+    
+    // Calculate difference from model start (not from "since" date)
+    const diffMs = targetDate - modelStartDate;
+    const diffHours = diffMs / (1000 * 60 * 60);
+    
+    // Convert to time steps based on resolution
+    if (modelTimeConfig.resolution === 'hourly') {
+        return Math.floor(diffHours);
+    } else {
+        // Daily resolution
+        return Math.floor(diffHours / 24);
+    }
 }
 
 /**
@@ -133,6 +171,41 @@ export function formatDateTimeISO(date) {
     const seconds = String(date.getSeconds()).padStart(2, '0');
     
     return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}+10:00`;
+}
+
+/**
+ * Format datetime in Brisbane local time without seconds for CSV output
+ * Converts UTC timestamp to Brisbane time (UTC+10)
+ * @param {string|number|Date} datetime - DateTime to format (UTC timestamp string, ms since epoch, or Date)
+ * @returns {string} Formatted datetime (e.g., "2020-01-01T00:00")
+ */
+export function formatDateTimeBrisbaneNoSeconds(datetime) {
+    let date;
+    
+    if (typeof datetime === 'string') {
+        // Parse ISO string (may be UTC)
+        date = new Date(datetime);
+    } else if (typeof datetime === 'number') {
+        // Timestamp in milliseconds
+        date = new Date(datetime);
+    } else if (datetime instanceof Date) {
+        date = datetime;
+    } else {
+        throw new Error('Invalid datetime format');
+    }
+    
+    // Convert to Brisbane time (UTC+10)
+    // Get UTC components and add 10 hours
+    const utcTime = date.getTime();
+    const brisbaneTime = new Date(utcTime + BRISBANE_OFFSET_MS);
+    
+    const year = brisbaneTime.getUTCFullYear();
+    const month = String(brisbaneTime.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(brisbaneTime.getUTCDate()).padStart(2, '0');
+    const hours = String(brisbaneTime.getUTCHours()).padStart(2, '0');
+    const minutes = String(brisbaneTime.getUTCMinutes()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
 /**
