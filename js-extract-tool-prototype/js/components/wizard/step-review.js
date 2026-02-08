@@ -217,7 +217,7 @@ export function StepReview(container, { onSubmit }) {
      */
     async function loadBoundary() {
         try {
-            const response = await fetch('/assets/data/GBR4_boundary.json');
+            const response = await fetch('./assets/data/GBR4_boundary.json');
             const geojson = await response.json();
             
             boundaryLayer = L.geoJSON(geojson, {

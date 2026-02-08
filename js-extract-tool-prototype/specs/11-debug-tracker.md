@@ -2,7 +2,7 @@
 
 **Part of:** [eReefs Data Extraction Tool Specification](00-index.md)  
 **Status:** Active  
-**Last Updated:** February 7, 2026
+**Last Updated:** February 8, 2026
 
 ---
 
@@ -114,6 +114,15 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
   - **Description:** Model selection cards in Step 2 only displayed model name, time resolution, and date range on separate lines. Configuration included useful `description` field that wasn't shown to users. Cards wasted vertical space with multi-line layout.
   - **Root Cause:** Template in `step-variables.js` didn't include `model.description`. Time resolution and date range were on separate lines in column layout.
   - **Fix:** Added `model-description` div to display description text. Combined time resolution and date range into single line separated by bullet (•). Changed `.model-info` CSS from `flex-direction: column` to `row` for inline layout. Added CSS styling for `.model-description` with appropriate spacing.
+
+- [x] **BUG-013:** Resource loading fails on GitHub Pages due to absolute paths
+  - **Status:** 🟢 Fixed
+  - **Priority:** HIGH
+  - **Date Reported:** 2026-02-08
+  - **Date Fixed:** 2026-02-08
+  - **Description:** Application fails to load configuration and boundary data when deployed to GitHub Pages. Fetch requests for `/config/models.json` and `/assets/data/GBR4_boundary.json` return 404 errors. Works correctly on local Python development server.
+  - **Root Cause:** Absolute paths starting with `/` resolve relative to domain root. On GitHub Pages at `https://username.github.io/repo-name/js-extract-tool-prototype/`, the fetch for `/config/models.json` looks for `https://username.github.io/config/models.json` instead of the correct path `https://username.github.io/repo-name/js-extract-tool-prototype/config/models.json`.
+  - **Fix:** Changed all resource fetch calls from absolute paths to relative paths: `/config/models.json` → `./config/models.json` and `/assets/data/GBR4_boundary.json` → `./assets/data/GBR4_boundary.json`. Updated three files: `config-loader.js`, `step-sites.js`, and `step-review.js`.
 
 ---
 

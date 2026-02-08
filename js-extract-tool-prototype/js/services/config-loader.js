@@ -17,7 +17,7 @@ export async function loadConfiguration() {
     }
     
     try {
-        const response = await fetch('/config/models.json');
+        const response = await fetch('./config/models.json');
         
         if (!response.ok) {
             throw new Error(`Failed to load configuration: ${response.status} ${response.statusText}`);

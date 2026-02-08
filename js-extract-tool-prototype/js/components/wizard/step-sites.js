@@ -113,7 +113,7 @@ export function StepSites(container, { onValidationChange }) {
     // Functions
     async function loadBoundary() {
         try {
-            const response = await fetch('/assets/data/GBR4_boundary.json');
+            const response = await fetch('./assets/data/GBR4_boundary.json');
             gbr4Boundary = await response.json();
             
             if (map && boundaryLayer === null) {
