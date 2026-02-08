@@ -1,3 +1,5 @@
+This documentation corresponds to a redesign that was made to the UI midway through implementation. I realised that I needed to adjust where the site validation was occurring. Since this would be a large refactor I did not try to perform this in one context session, but instead created this document to record the current state, the future state and how the change would be done. I then started a new context and got the model to implement this change. Once it was complete we rewrote the specification documents to the new design.
+
 # 11 - Step 4 Site Validation Redesign
 
 **Part of:** [eReefs Data Extraction Tool Specification](00-index.md)  
