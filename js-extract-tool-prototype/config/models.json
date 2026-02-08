@@ -3,7 +3,7 @@
     {
       "id": "gbr4_hydro_v2",
       "name": "GBR4 Hydro v2",
-      "description": "4km resolution hydrodynamic model covering the Great Barrier Reef region",
+      "description": "4 km resolution hydrodynamic model covering the Great Barrier Reef region. Near-real-time forcing data resulting in a lower quality model",
       "status": "active",
       "opendap": {
         "endpoint": "https://thredds.nci.org.au/thredds/dodsC/fx3/model_data/gbr4_2.0.ncml",
@@ -13,7 +13,7 @@
         "startDate": "2010-09-01",
         "endDate": "2024-01-17",
         "timeZone": "Australia/Brisbane",
-        "units": "days since 1990-01-01 00:00:00",
+        "units": "days since 1990-01-01 00:00:00 +10",
         "resolution": "hourly"
       },
       "grid": {
@@ -70,6 +70,22 @@
           "description": "Northward (v) component of current velocity"
         },
         {
+          "id": "wspeed_u",
+          "name": "Eastward wind",
+          "longName": "Eastward wind",
+          "units": "m s-1",
+          "depthDependent": false,
+          "description": "Eastward component of wind velocity"
+        },
+        {
+          "id": "wspeed_v",
+          "name": "Northward wind",
+          "longName": "Northward wind",
+          "units": "m s-1",
+          "depthDependent": false,
+          "description": "Northward component of wind velocity"
+        },
+        {
           "id": "eta",
           "name": "Sea Level",
           "longName": "Sea surface elevation",
@@ -77,12 +93,108 @@
           "depthDependent": false,
           "description": "Sea surface elevation relative to mean sea level"
         }
+         
+      ]
+    },
+    {
+      "id": "GBR4_H4p0_ABARRAr2_OBRAN2020_FG2Gv3_Dhnd",
+      "name": "GBR4 Hydro v4",
+      "description": "eReefs GBR 4k grid with 64 active river flows. Hydro 4.0 model with Atmospheric forcing using BARRAr2, open Ocean forcing using BRAN2020, river Flows forcing using G2G and QDES SOURCE; Based on hindcast data.",
+      "status": "active",
+      "opendap": {
+        "endpoint": "https://thredds.nci.org.au/thredds/dodsC/fx3/GBR4_H4p0_ABARRAr2_OBRAN2020_FG2Gv3_Dhnd.ncml",
+        "asciiSupported": true
+      },
+      "time": {
+        "startDate": "2010-09-01",
+        "endDate": "2022-10-31",
+        "timeZone": "Australia/Brisbane",
+        "units": "days since 1990-01-01 00:00:00 +10",
+        "resolution": "hourly"
+      },
+      "grid": {
+        "latVar": "latitude",
+        "lonVar": "longitude",
+        "botzVar": "botz",
+        "dimensions": {
+          "i": "longitude",
+          "j": "latitude",
+          "k": "k"
+        }
+      },
+      "depths": {
+        "values": [-3890.0, -3680.0, -3480.0, -3280.0, -3080.0, -2880.0, -2680.0, -2480.0, -2280.0, -2080.0, -1880.0, -1680.0, -1480.0, -1295.0, -1135.0, -990.0, -865.0, -755.0, -655.0, -570.0, -495.0, -430.0, -370.0, -315.0, -270.0, -235.0, -200.0, -170.0, -145.0, -120.0, -103.0, -88.0, -73.0, -60.0, -49.0, -39.5, -31.0, -23.75, -17.75, -12.75, -8.8, -5.55, -3.0, -1.5, -0.5, 0.5, 1.5],
+        "dimension": "k",
+        "coordVar": "zc"
+      },
+      "extrapolation": {
+        "enabled": true,
+        "maxDistanceKm": 5,
+        "maxDistancePixels": 1
+      },
+      "variables": [
+        {
+          "id": "temp",
+          "name": "Temperature",
+          "longName": "Temperature",
+          "units": "degrees C",
+          "depthDependent": true,
+          "description": "Water temperature"
+        },
+        {
+          "id": "salt",
+          "name": "Salinity",
+          "longName": "Salinity",
+          "units": "PSU",
+          "depthDependent": true,
+          "description": "Salinity"
+        },
+        {
+          "id": "u",
+          "name": "Eastward Current",
+          "longName": "Eastward current",
+          "units": "m s-1",
+          "depthDependent": true,
+          "description": "Eastward (u) component of current velocity"
+        },
+        {
+          "id": "v",
+          "name": "Northward Current",
+          "longName": "Northward current",
+          "units": "m s-1",
+          "depthDependent": true,
+          "description": "Northward (v) component of current velocity"
+        },
+        {
+          "id": "wspeed_u",
+          "name": "Eastward wind",
+          "longName": "Eastward wind",
+          "units": "m s-1",
+          "depthDependent": false,
+          "description": "Eastward component of wind velocity"
+        },
+        {
+          "id": "wspeed_v",
+          "name": "Northward wind",
+          "longName": "Northward wind",
+          "units": "m s-1",
+          "depthDependent": false,
+          "description": "Northward component of wind velocity"
+        },
+        {
+          "id": "eta",
+          "name": "Sea Level",
+          "longName": "Sea surface elevation",
+          "units": "m",
+          "depthDependent": false,
+          "description": "Sea surface elevation relative to mean sea level (tides)"
+        }
       ]
     },
     {
       "id": "gbr1_hydro_v2",
       "name": "GBR1 Hydro v2",
-      "description": "1km resolution hydrodynamic model covering the Great Barrier Reef region",
+      "description": "1 km resolution hydrodynamic model covering the Great Barrier Reef region. Near-real-time forcing data resulting in a lower quality model",
       "status": "active",
       "opendap": {
         "endpoint": "https://thredds.nci.org.au/thredds/dodsC/fx3/model_data/gbr1_2.0.ncml",
@@ -92,7 +204,7 @@
         "startDate": "2014-12-01",
         "endDate": "2024-01-17",
         "timeZone": "Australia/Brisbane",
-        "units": "days since 1990-01-01 00:00:00",
+        "units": "days since 1990-01-01 00:00:00 +10",
         "resolution": "hourly"
       },
       "grid": {
@@ -147,6 +259,22 @@
           "units": "m s-1",
           "depthDependent": true,
           "description": "Northward (v) component of current velocity"
+        },
+        {
+          "id": "wspeed_u",
+          "name": "Eastward wind",
+          "longName": "Eastward wind",
+          "units": "m s-1",
+          "depthDependent": false,
+          "description": "Eastward component of wind velocity"
+        },
+        {
+          "id": "wspeed_v",
+          "name": "Northward wind",
+          "longName": "Northward wind",
+          "units": "m s-1",
+          "depthDependent": false,
+          "description": "Northward component of wind velocity"
         },
         {
           "id": "eta",

@@ -323,9 +323,17 @@
     margin-bottom: var(--spacing-xs);
 }
 
+.model-description {
+    font-size: var(--font-size-sm);
+    color: var(--color-text);
+    margin-bottom: var(--spacing-sm);
+    line-height: 1.4;
+}
+
 .model-info {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     gap: var(--spacing-xs);
     font-size: var(--font-size-sm);
     color: var(--color-muted);

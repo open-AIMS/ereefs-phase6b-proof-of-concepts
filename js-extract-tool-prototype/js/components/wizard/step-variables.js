@@ -69,8 +69,9 @@ export function StepVariables(container, { onValidationChange }) {
                 <div class="model-card ${currentModel?.id === model.id ? 'selected' : ''}" 
                      data-model-id="${model.id}">
                     <div class="model-name">${model.name}</div>
+                    <div class="model-description">${model.description || ''}</div>
                     <div class="model-info">
-                        <span class="model-resolution">${model.time.resolution || 'hourly'}</span>
+                        <span class="model-resolution">${model.time.resolution || 'hourly'}</span> • 
                         <span class="model-dates">${model.time.startDate} to ${model.time.endDate}</span>
                     </div>
                 </div>

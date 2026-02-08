@@ -106,6 +106,15 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
   - **Root Cause:** In wizard.js line ~252, when mapping validation results to job config sites, the `distanceKm` field was not included in the mapping. CSV generator then fell back to `0` when the field was missing.
   - **Fix:** Added `distanceKm: s.distanceKm || 0` to the site mapping in wizard.js so the validated distance is preserved in the job config and available for CSV output.
 
+- [x] **BUG-012:** Model cards missing descriptions and wasting vertical space
+  - **Status:** 🟢 Fixed
+  - **Priority:** LOW
+  - **Date Reported:** 2026-02-08
+  - **Date Fixed:** 2026-02-08
+  - **Description:** Model selection cards in Step 2 only displayed model name, time resolution, and date range on separate lines. Configuration included useful `description` field that wasn't shown to users. Cards wasted vertical space with multi-line layout.
+  - **Root Cause:** Template in `step-variables.js` didn't include `model.description`. Time resolution and date range were on separate lines in column layout.
+  - **Fix:** Added `model-description` div to display description text. Combined time resolution and date range into single line separated by bullet (•). Changed `.model-info` CSS from `flex-direction: column` to `row` for inline layout. Added CSS styling for `.model-description` with appropriate spacing.
+
 ---
 
 ## Related Documents
