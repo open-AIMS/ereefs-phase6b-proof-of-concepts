@@ -85,14 +85,5 @@ No need to launch this server, just instruct the user to do the testing.
 
 ---
 
-## Getting Help
-
-- **Understanding system:** [specs/00-index.md](../js-extract-tool-prototype/specs/00-index.md) - Specification index
-- **Algorithm details:** [specs/04-data-processing.md](../js-extract-tool-prototype/specs/04-data-processing.md)
-- **Storage schema:** [specs/05-storage-recovery.md](../js-extract-tool-prototype/specs/05-storage-recovery.md)
-- **Previous bugs:** Check `bugs/` folder for similar issues and solutions
-
----
-
 **Questions?** Refer to the full specification in `js-extract-tool-prototype/specs/` directory.
 
