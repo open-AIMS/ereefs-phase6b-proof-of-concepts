@@ -242,7 +242,7 @@ The `test-data/` folder contains CSV files for testing the prototype:
 
 ## Known Issues
 
-### Variable Categorization (Step 2)
+### Variable Categorisation (Step 2)
 Wind component variables (`wspeed_u`, `wspeed_v`) are displayed under the "Biogeochemical" heading rather than "Physical" or a more appropriate "Drivers" category. The cause is unknown and appears to be in the configuration or category mapping.
 
 ### Map Rendering After Download (Step 1)
@@ -252,6 +252,11 @@ When returning to Step 1 after completing a download, the map may not render cor
 
 This appears to be a Leaflet initialization issue when the wizard step is re-rendered.
 
+### Generate Aggregation doesn't work correctly
+- Triggering daily or monthly aggregation displays 'Calculating aggregation' that doesn't go away. A refresh is needed to see the outcome. It should disappear when complete. Actually it should display a progress bar in the download card since it might take a while (needs testing on a large dataset).
+- Once a daily or monthly aggregation has been done the button for generating another aggregation is no longer visible. The Generate Aggregation drop down should allow both a daily and monthly aggregation to be generated.
+- The generated aggregations are untested and likely to have bugs. 
+
 ### Spatial Indexing Performance
 The specification mentions using the `kdbush` library for KD-tree spatial indexing, but the implementation uses a simpler array-based approach for maintainability. For grids with many cells, this may be slower than optimal. See `js/services/grid-lookup.js` for details.
 
@@ -259,7 +264,7 @@ The specification mentions using the `kdbush` library for KD-tree spatial indexi
 
 ## Contributing
 
-This is an AIMS internal project. For questions or to continue development, contact the eReefs team.
+For questions or to continue development, contact the eReefs team.
 
 ### Development Notes
 
@@ -284,4 +289,4 @@ Copyright (c) 2026 Australian Institute of Marine Science
 - **eReefs** models are produced by CSIRO and AIMS
 - **NCI THREDDS** provides public OpenDAP access to model outputs
 - Basemap tiles from **eAtlas**
-- Development assisted by **Claude Opus 4.5**, **Claude Sonnet 4**, and **Gemini 3 Pro**
+- Development assisted by **Claude Opus 4.5**, **Claude Sonnet 4.5**, and **Gemini 3 Pro** in VSCode.
