@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>eReefs Phase 6B - Proof of Concepts</title>
+    <title>eReefs Phase 6B - Prototype Implementations</title>
     <style>
         * {
             margin: 0;
@@ -100,20 +100,26 @@
 <body>
     <div class="container">
         <h1>eReefs Phase 6B</h1>
-        <p class="subtitle">Proof of Concept Implementations</p>
+        <p class="subtitle">Prototype Implementations</p>
         
         <h2>Available Tools</h2>
         
         <ul class="poc-list">
             <li class="poc-item">
-                <h3>JavaScript Proof of Concept Point Extraction Tool</h3>
-                <p>Browser-based tool for extracting time-series data from NCI THREDDS OPeNDAP services. 
+                <h3>Full featured prototype - eReefs Extraction Tool</h3>
+                <p>Full featured browser-based tool for extracting time-series data from NCI THREDDS OPeNDAP services. 
+                   Features chunked downloads with resumable progress using IndexedDB.</p>
+                <a href="js-extract-tool-prototype/index.html">Launch Tool</a>
+            </li>
+            <li class="poc-item">
+                <h3>Proof of Concept  - Point Extraction Tool</h3>
+                <p>Trial of extracting time-series data from NCI THREDDS OPeNDAP services, for fixed locations and time span.
                    Features chunked downloads with resumable progress using IndexedDB.</p>
                 <a href="js-extract-tool-poc/index.html">Launch Tool</a>
             </li>
             
             <li class="poc-item">
-                <h3>NCI THREDDS CORS Test</h3>
+                <h3>First test - NCI THREDDS CORS Test</h3>
                 <p>Simple test page to verify CORS (Cross-Origin Resource Sharing) functionality with NCI THREDDS OPeNDAP service.
                    Validates that browser-based applications can successfully fetch data from the service.</p>
                 <a href="nci-thredds-cors-test/index.html">Launch Test</a>
