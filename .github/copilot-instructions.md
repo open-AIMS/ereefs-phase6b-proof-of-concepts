@@ -6,6 +6,10 @@ This is a browser-based, single-page JavaScript application for extracting time 
 
 **Current Phase:** Debugging and refinement. All 7 implementation stages are complete. Focus is on bug fixes, testing, and quality improvements.
 
+**Out of Scope:** The following folders are legacy/test code and should be ignored:
+- `js-extract-tool-poc/` - Early proof of concept
+- `nci-thredds-cors-test/` - CORS testing experiments
+
 ---
 
 ## Before You Start
