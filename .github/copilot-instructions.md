@@ -22,7 +22,7 @@ This is a browser-based, single-page JavaScript application for extracting time 
 **Quick Reference for Debugging:**
 - Understanding a component: Read spec documents in `specs/` folder
 - Bug investigation: Read relevant spec + examine actual code
-- Complex refactors: Document plan in `bugs/BUG-XXX.md` before implementing. Read bugs/README.md for format.
+- Complex refactors: Document plan in `specs/bugs/BUG-XXX.md` before implementing.
 
 ---
 
@@ -40,7 +40,7 @@ This is a browser-based, single-page JavaScript application for extracting time 
 2. **Investigate** - Examine relevant code, check specs, identify root cause
 3. **Assess complexity:**
    - **Simple fix** → Implement directly, test manually with user
-   - **Complex fix** → Document detailed plan in `bugs/BUG-XXX.md`
+   - **Complex fix** → Document detailed plan in `specs/bugs/BUG-XXX.md`
 4. **Update tracker** - Add/update entry in [specs/11-debug-tracker.md](../js-extract-tool-prototype/specs/11-debug-tracker.md)
 5. **For complex fixes:** Implementation happens in fresh context using bug report
 

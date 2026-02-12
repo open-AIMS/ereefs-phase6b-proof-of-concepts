@@ -261,15 +261,14 @@ js-extract-tool-prototype/
 │   ├── 08-preprocessing-tools.md     # Grid tile generation
 │   ├── 09-implementation-plan.md     # 7-stage roadmap
 │   ├── 10-implementation-tracker.md  # Historical progress
-│   └── 11-debug-tracker.md           # Current bugs
+│   ├── 11-debug-tracker.md           # Current bugs
+│   └── bugs/                         # Detailed bug reports
+│       └── BUG-XXX.md
 │
-├── test/
-│   ├── unit/                         # Unit tests
-│   ├── integration/                  # Integration tests
-│   └── test-framework.js             # Minimal test runner
-│
-└── bugs/                             # Detailed bug reports
-    └── BUG-XXX.md
+└── test/
+    ├── unit/                         # Unit tests
+    ├── integration/                  # Integration tests
+    └── test-framework.js             # Minimal test runner
 ```
 
 ---
