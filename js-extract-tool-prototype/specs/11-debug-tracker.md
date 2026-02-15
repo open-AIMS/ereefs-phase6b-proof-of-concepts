@@ -14,7 +14,7 @@ This document tracks bugs, issues, and refinements discovered during testing and
 1. User describes bug or issue to agent
 2. Agent investigates the problem
 3. **Simple fix:** Agent implements fix directly, test manually with user
-4. **Complex fix:** Agent documents detailed plan in `bugs/BUG-XXX.md`
+4. **Complex fix:** Agent documents detailed plan in `specs/bugs/BUG-XXX.md`
 5. Agent updates this tracker with bug entry
 6. Complex fixes implemented in fresh context by reading bug report
 
@@ -59,7 +59,6 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
     4. This recalculation used date-only strings (losing time component), resulting in 72 hours instead of 96
   - **Fix:** Modified `constructOpenDAPUrl()` in opendap.js to accept optional `timeStartIndex` and `timeEndIndex` parameters. Modified `download-manager.js` to pass the pre-calculated indices from the chunk. OpenDAP URL now uses correct pre-calculated time ranges instead of recalculating from date strings.
 
-
 - [x] **BUG-007:** Wrong interpolation method recorded in CSV
   - **Status:** 🟢 Fixed
   - **Priority:** CRITICAL
@@ -68,7 +67,6 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
   - **Description:** CSV shows `interpolation: bilinear` when user selected nearest neighbour. OpenDAP request downloads 3×3 pixels when 1×1 expected.
   - **Root Cause:** Bounding box calculation in `calculateBoundingBox()` always expanded by 1 pixel regardless of interpolation method.
   - **Fix:** Added conditional check for `jobConfig.interpolation`. Only expand bbox by 1 pixel when 'bilinear' is selected. For 'nearest', use exact cell indices without expansion.
-
 
 - [x] **BUG-008:** Datetime format in CSV - UTC with seconds instead of Brisbane local time
   - **Status:** 🟢 Fixed
@@ -124,6 +122,16 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
   - **Root Cause:** Absolute paths starting with `/` resolve relative to domain root. On GitHub Pages at `https://username.github.io/repo-name/js-extract-tool-prototype/`, the fetch for `/config/models.json` looks for `https://username.github.io/config/models.json` instead of the correct path `https://username.github.io/repo-name/js-extract-tool-prototype/config/models.json`.
   - **Fix:** Changed all resource fetch calls from absolute paths to relative paths: `/config/models.json` → `./config/models.json` and `/assets/data/GBR4_boundary.json` → `./assets/data/GBR4_boundary.json`. Updated three files: `config-loader.js`, `step-sites.js`, and `step-review.js`.
 
+- [x] **BUG-014:** Extracted values differ from ncaggregate production system
+  - **Status:** 🟢 Fixed
+  - **Priority:** CRITICAL
+  - **Date Reported:** 2026-02-11
+  - **Date Fixed:** 2026-02-12
+  - **Plan:** `specs/bugs/BUG-014-value-mismatch-vs-ncaggregate.md`
+  - **Description:** JS prototype produces different values than ncaggregate for identical inputs. Four algorithmic differences: (1) weight formula 1/d² vs 1/d, (2) Haversine km vs Euclidean degrees, (3) 4 vs 6 neighbours, (4) bilinear/nearest/IDW classification vs unified weighted averaging, (5) global KNN search vs expanding box search.
+  - **Root Cause:** JS prototype used different algorithms than Java ncaggregate production system. Ncaggregate uses: (1) linear inverse weights (1/d), (2) Euclidean distance in degrees, (3) 6 nearest neighbours, (4) unified weighted averaging for all sites, (5) expanding box search starting from site and increasing by 0.03° increments up to 6 times.
+  - **Fix:** Made 5 code changes to align with ncaggregate: (1) Added `calculateLinearIDWWeights()` to geometry.js using 1/d formula, (2) Changed distance calculation to Euclidean in degrees, (3) Updated to 6 neighbours, (4) Simplified to always use weighted averaging, (5) Implemented expanding box search algorithm in `findNearestWetCells()` matching `ExtractionSiteListBuilder.java`. Created functional test at `test/functional-test-expanding-box.html` to verify extracted values match ncaggregate output.
+
 ---
 
 ## Related Documents
@@ -131,5 +139,4 @@ Track bugs one at a time with checkbox format. Mark `[x]` when fixed.
 - [00-index.md](00-index.md) - Specification index
 - [09-implementation-plan.md](09-implementation-plan.md) - Implementation guide
 - [10-implementation-tracker.md](10-implementation-tracker.md) - Historical implementation progress
-- `bugs/` - Detailed bug reports and plans
-
+- `specs/bugs/` - Detailed bug reports and plans

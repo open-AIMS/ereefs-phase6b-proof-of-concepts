@@ -986,8 +986,8 @@ function bilinearWeights(lat, lon, cell) {
 
 **IDW Weights:**
 ```javascript
-function idwWeights(point, neighbors, power = 2) {
-    const distances = neighbors.map(n => 
+function idwWeights(point, neighbours, power = 2) {
+    const distances = neighbours.map(n => 
         Math.sqrt((point.lat - n.lat) ** 2 + (point.lon - n.lon) ** 2)
     );
     

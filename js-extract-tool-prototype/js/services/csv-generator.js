@@ -26,9 +26,7 @@ export async function generateNativeCSV(jobId) {
     if (!chunks || chunks.length === 0) {
         throw new Error(`No chunks found for job ${jobId}`);
     }
-    
-    const model = await getConfigById(job.modelId);
-    
+
     // Build CSV header with minimal provenance
     let csv = '# eReefs Data Extraction\n';
     csv += `# Model: ${job.modelId}\n`;
@@ -125,19 +123,19 @@ export async function generateMetadataJSON(jobId) {
                     latitude: parseFloat(site.lat.toFixed(6)),
                     longitude: parseFloat(site.lon.toFixed(6)),
                     distanceKm: parseFloat((site.distanceKm || 0).toFixed(2)),
-                    interpolationMethod: site.method || 'nearest'
+                    interpolationMethod: site.method || 'weighted'
                 };
                 
-                // Add grid indices for inside sites
-                if (site.method === 'nearest' || site.method === 'bilinear') {
+                // Add grid indices for sites with a containing cell
+                if (site.cell) {
                     siteInfo.gridIndices = {
-                        i: site.i,
-                        j: site.j
+                        i: site.cell.i,
+                        j: site.cell.j
                     };
                 }
                 
-                // Add contributing cells for extrapolated sites
-                if (site.method === 'idw' && site.nearestCells) {
+                // Add contributing cells for weighted/extrapolated sites
+                if (site.method === 'weighted' && site.nearestCells) {
                     siteInfo.contributingCells = site.nearestCells.map(cell => ({
                         i: cell.i,
                         j: cell.j,

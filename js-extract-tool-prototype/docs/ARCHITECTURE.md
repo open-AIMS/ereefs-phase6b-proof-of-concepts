@@ -929,7 +929,7 @@ All testing is manual. Make changes, refresh browser, test in console.
 
 **Web Worker**: JavaScript running in a background thread, allowing CPU-intensive tasks without blocking UI.
 
-**Bilinear Interpolation**: Method to estimate values at points between grid cells using weighted average of 4 nearest neighbors.
+**Bilinear Interpolation**: Method to estimate values at points between grid cells using weighted average of 4 nearest neighbours.
 
 **Spatial Clustering**: Grouping nearby sites to minimize number of OpenDAP requests.
 

@@ -52,26 +52,26 @@ describe('Geometry Utilities', () => {
     });
     
     it('should calculate IDW weights that sum to 1', () => {
-        const neighbors = [
+        const neighbours = [
             {lat: -18.0, lon: 147.0},
             {lat: -18.0, lon: 148.0},
             {lat: -19.0, lon: 147.0},
             {lat: -19.0, lon: 148.0}
         ];
         
-        const weights = geometry.calculateIDWWeights(-18.5, 147.5, neighbors);
+        const weights = geometry.calculateIDWWeights(-18.5, 147.5, neighbours);
         const sum = weights.reduce((a, b) => a + b, 0);
         expect(sum).toBeCloseTo(1.0, 6);
     });
     
     it('should handle IDW for point coinciding with neighbor', () => {
-        const neighbors = [
+        const neighbours = [
             {lat: -18.5, lon: 147.5},  // Exact match
             {lat: -18.0, lon: 148.0},
             {lat: -19.0, lon: 147.0}
         ];
         
-        const weights = geometry.calculateIDWWeights(-18.5, 147.5, neighbors);
+        const weights = geometry.calculateIDWWeights(-18.5, 147.5, neighbours);
         expect(weights[0]).toBeCloseTo(1.0, 3); // First weight should be ~1
         expect(weights[1]).toBeCloseTo(0.0, 3);
         expect(weights[2]).toBeCloseTo(0.0, 3);

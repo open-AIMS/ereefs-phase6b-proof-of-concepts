@@ -153,13 +153,13 @@ export function calculateBilinearWeights(lat, lon, corners) {
  * Calculate inverse distance weighting (IDW) weights
  * @param {number} lat - Point latitude
  * @param {number} lon - Point longitude
- * @param {Array<Object>} neighbors - Array of neighbor cells with lat/lon
+ * @param {Array<Object>} neighbours - Array of neighbor cells with lat/lon
  * @param {number} power - Power parameter (default 2)
- * @returns {Array<number>} Array of weights (same length as neighbors)
+ * @returns {Array<number>} Array of weights (same length as neighbours)
  */
-export function calculateIDWWeights(lat, lon, neighbors, power = 2) {
+export function calculateIDWWeights(lat, lon, neighbours, power = 2) {
     // Calculate distances
-    const distances = neighbors.map(n => 
+    const distances = neighbours.map(n => 
         haversineDistance(lat, lon, n.lat, n.lon)
     );
     
@@ -167,7 +167,7 @@ export function calculateIDWWeights(lat, lon, neighbors, power = 2) {
     const minDistance = Math.min(...distances);
     if (minDistance < 0.001) { // < 1 meter
         const index = distances.indexOf(minDistance);
-        return neighbors.map((_, i) => i === index ? 1.0 : 0.0);
+        return neighbours.map((_, i) => i === index ? 1.0 : 0.0);
     }
     
     // Calculate inverse distance weights
@@ -176,6 +176,36 @@ export function calculateIDWWeights(lat, lon, neighbors, power = 2) {
     
     // Normalize weights
     return invDistances.map(w => w / sum);
+}
+
+/**
+ * Calculate linear inverse distance weights (1/d) to match ncaggregate production system
+ * Uses Euclidean distance in degrees (not Haversine km) and linear inverse (not squared)
+ * 
+ * @param {number} lat - Point latitude
+ * @param {number} lon - Point longitude  
+ * @param {Array<Object>} neighbours - Array of neighbor cells with lat/lon
+ * @returns {Array<number>} Array of normalized weights
+ */
+export function calculateLinearIDWWeights(lat, lon, neighbours) {
+    // Use Euclidean distance in degrees (matching ncaggregate)
+    const distances = neighbours.map(n => 
+        Math.sqrt(Math.pow(lat - n.lat, 2) + Math.pow(lon - n.lon, 2))
+    );
+    
+    // Handle case where point coincides with a neighbor
+    const minDistance = Math.min(...distances);
+    if (minDistance < 1e-9) {
+        const index = distances.indexOf(minDistance);
+        return neighbours.map((_, i) => i === index ? 1.0 : 0.0);
+    }
+    
+    // Linear inverse: weight = 1/d (not 1/d²)
+    const weights = distances.map(d => 1 / d);
+    
+    // Normalize
+    const sum = weights.reduce((a, b) => a + b, 0);
+    return weights.map(w => w / sum);
 }
 
 /**

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Functional Test - Expanding Box Search</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-card {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #2c5282;
+            margin-top: 0;
+        }
+        h2 {
+            color: #2d3748;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .param-grid {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .param-label {
+            font-weight: bold;
+            color: #4a5568;
+        }
+        .param-value {
+            color: #1a202c;
+            font-family: 'Courier New', monospace;
+        }
+        button {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #3182ce;
+        }
+        button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+        .log {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        .neighbours-table th,
+        .neighbours-table td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .neighbours-table th {
+            background: #edf2f7;
+            font-weight: bold;
+        }
+        .neighbours-table td {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-card">
+        <h1>🧪 Functional Test: Expanding Box Search Algorithm</h1>
+        <p>
+            This test verifies that the JavaScript prototype matches ncaggregate's expanding box search algorithm
+            and produces the same interpolated value for a specific data point.
+        </p>
+    </div>
+
+    <div class="test-card">
+        <h2>Test Parameters</h2>
+        <div class="param-grid">
+            <div class="param-label">Time:</div>
+            <div class="param-value">2015-01-01T00:00 (Brisbane Time)</div>
+            
+            <div class="param-label">Model:</div>
+            <div class="param-value">GBR4 v2</div>
+            
+            <div class="param-label">Variable:</div>
+            <div class="param-value">temp (temperature)</div>
+            
+            <div class="param-label">Depth:</div>
+            <div class="param-value">-1.5 m</div>
+            
+            <div class="param-label">Site Name:</div>
+            <div class="param-value">Site 1</div>
+            
+            <div class="param-label">Latitude:</div>
+            <div class="param-value">-19.16884</div>
+            
+            <div class="param-label">Longitude:</div>
+            <div class="param-value">146.89124</div>
+            
+            <div class="param-label">Expected Value:</div>
+            <div class="param-value">31.239610998145917 (from production ncaggregate)</div>
+        </div>
+        
+        <button id="runTest" onclick="runTest()">Run Test</button>
+    </div>
+
+    <div class="test-card" id="resultsCard" style="display: none;">
+        <h2>Test Results</h2>
+        <div id="results"></div>
+    </div>
+
+    <div class="test-card" id="logCard" style="display: none;">
+        <h2>Detailed Log</h2>
+        <div class="log" id="log"></div>
+    </div>
+
+    <script type="module">
+        import { createGridLookup } from '../js/services/grid-lookup.js';
+        import { constructOpenDAPUrl, parseASCIIResponse, reconstructMultiDimensionalArray } from '../js/services/opendap.js';
+        import { dateToTimeIndex } from '../js/utils/dates.js';
+        
+        const TEST_PARAMS = {
+            time: '2015-01-01T00:00',
+            model: 'gbr4_hydro_v2',
+            variable: 'temp',
+            depth: -1.5,
+            siteName: 'Site 1',
+            lat: -19.16884,
+            lon: 146.89124,
+            // Production ncaggregate value from tmp/2602.a13449b-collected.csv
+            expectedValue: 31.239610998145917
+        };
+        
+        let logEntries = [];
+        
+        function addLog(message) {
+            logEntries.push(message);
+            const logEl = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+        
+        function showResults(html) {
+            document.getElementById('results').innerHTML = html;
+            document.getElementById('resultsCard').style.display = 'block';
+            document.getElementById('logCard').style.display = 'block';
+        }
+        
+        async function runTest() {
+            const button = document.getElementById('runTest');
+            button.disabled = true;
+            button.textContent = 'Running Test...';
+            
+            logEntries = [];
+            document.getElementById('log').innerHTML = '';
+            
+            try {
+                addLog('Starting functional test...');
+                
+                // Load model configuration
+                addLog('Loading model configuration...');
+                const response = await fetch('../config/models.json');
+                const { models } = await response.json();
+                const model = models.find(m => m.id === TEST_PARAMS.model);
+                
+                if (!model) {
+                    throw new Error(`Model ${TEST_PARAMS.model} not found`);
+                }
+                addLog(`Loaded model: ${model.name}`);
+                
+                // Create grid lookup
+                addLog('Creating grid lookup with expanding box search...');
+                const gridLookup = await createGridLookup(model);
+                addLog(`Grid lookup created with ${gridLookup.wetCells.length} wet cells`);
+                
+                // Classify site
+                addLog(`Classifying site at (${TEST_PARAMS.lat}, ${TEST_PARAMS.lon})...`);
+                const classification = gridLookup.classifyPoint(
+                    TEST_PARAMS.lat,
+                    TEST_PARAMS.lon,
+                    [TEST_PARAMS.depth]
+                );
+                
+                addLog(`Site classified as: ${classification.type}`);
+                addLog(`Found ${classification.nearestCells?.length || 0} nearest cells`);
+                
+                if (!classification.nearestCells || classification.nearestCells.length === 0) {
+                    throw new Error('No nearest cells found');
+                }
+                
+                // Display neighbour cells
+                let neighboursHtml = '<table class="neighbours-table"><thead><tr><th>Cell</th><th>i</th><th>j</th><th>Lat</th><th>Lon</th><th>Distance</th><th>Weight</th></tr></thead><tbody>';
+                for (let i = 0; i < classification.nearestCells.length; i++) {
+                    const cell = classification.nearestCells[i];
+                    const weight = classification.weights[i];
+                    neighboursHtml += `<tr>
+                        <td>${i + 1}</td>
+                        <td>${cell.i}</td>
+                        <td>${cell.j}</td>
+                        <td>${cell.lat.toFixed(6)}</td>
+                        <td>${cell.lon.toFixed(6)}</td>
+                        <td>${cell.distance.toFixed(8)}</td>
+                        <td>${weight.toFixed(8)}</td>
+                    </tr>`;
+                    addLog(`  Cell ${i + 1}: i=${cell.i}, j=${cell.j}, dist=${cell.distance.toFixed(8)}, weight=${weight.toFixed(8)}`);
+                }
+                neighboursHtml += '</tbody></table>';
+                
+                // Calculate bounding box for download
+                const iValues = classification.nearestCells.map(c => c.i);
+                const jValues = classification.nearestCells.map(c => c.j);
+                const bbox = {
+                    iMin: Math.min(...iValues),
+                    iMax: Math.max(...iValues),
+                    jMin: Math.min(...jValues),
+                    jMax: Math.max(...jValues)
+                };
+                
+                addLog(`Bounding box: i=[${bbox.iMin},${bbox.iMax}], j=[${bbox.jMin},${bbox.jMax}]`);
+                
+                // Calculate correct time index for 2015-01-01
+                const targetDate = '2015-01-01';
+                const timeIndex = dateToTimeIndex(targetDate, model.time);
+                addLog(`Calculated time index for ${targetDate}: ${timeIndex}`);
+                addLog(`Model starts at: ${model.time.startDate}, resolution: ${model.time.resolution}`);
+                
+                // Find depth index
+                const depths = model.depths.values;
+                const depthIndex = depths.findIndex(d => Math.abs(d - TEST_PARAMS.depth) < 0.01);
+                if (depthIndex === -1) {
+                    throw new Error(`Depth ${TEST_PARAMS.depth} not found in model depths`);
+                }
+                addLog(`Using depth index ${depthIndex} for depth ${TEST_PARAMS.depth}m`);
+                
+                // Construct OpenDAP URL for single time step
+                const url = constructOpenDAPUrl({
+                    model: model,
+                    startDate: targetDate,
+                    endDate: targetDate,
+                    timeStartIndex: timeIndex,
+                    timeEndIndex: timeIndex,
+                    variables: [TEST_PARAMS.variable],
+                    depths: [TEST_PARAMS.depth],  // Pass actual depth value, not index
+                    spatialExtent: bbox
+                });
+                
+                addLog('Fetching data from OpenDAP...');
+                addLog(`URL: ${url.substring(0, 150)}...`);
+                
+                const dataResponse = await fetch(url);
+                const responseText = await dataResponse.text();
+                addLog(`Received ${responseText.length} bytes of data`);
+                
+                // Parse response
+                addLog('Parsing OpenDAP response...');
+                const parsedData = parseASCIIResponse(responseText, {
+                    model: model,
+                    variables: [TEST_PARAMS.variable],
+                    depths: [TEST_PARAMS.depth],  // Pass actual depth value, not index
+                    spatialExtent: bbox
+                });
+                
+                if (!parsedData[TEST_PARAMS.variable]) {
+                    throw new Error(`Variable ${TEST_PARAMS.variable} not found in response`);
+                }
+                
+                const varData = parsedData[TEST_PARAMS.variable];
+                addLog(`Variable dimensions: [${varData.dimensions.join(', ')}]`);
+                
+                // Reconstruct multi-dimensional array
+                const multiDimArray = reconstructMultiDimensionalArray(varData);
+                addLog('Data array reconstructed');
+                
+                // Extract value using weighted interpolation
+                const timeSlice = multiDimArray[0]; // First time step
+                const depthSlice = timeSlice[0]; // First depth index
+                
+                let weightedSum = 0;
+                let weightSum = 0;
+                
+                for (let i = 0; i < classification.nearestCells.length; i++) {
+                    const cell = classification.nearestCells[i];
+                    const weight = classification.weights[i];
+                    
+                    // Convert to local indices
+                    const localI = cell.i - bbox.iMin;
+                    const localJ = cell.j - bbox.jMin;
+                    
+                    if (depthSlice[localJ] && depthSlice[localJ][localI] !== undefined) {
+                        const value = depthSlice[localJ][localI];
+                        addLog(`  Cell ${i + 1}: localI=${localI}, localJ=${localJ}, value=${value}, weighted=${(weight * value).toFixed(8)}`);
+                        
+                        if (!isNaN(value)) {
+                            weightedSum += weight * value;
+                            weightSum += weight;
+                        }
+                    }
+                }
+                
+                const extractedValue = weightSum > 0 ? weightedSum / weightSum : NaN;
+                addLog(`Weighted sum: ${weightedSum.toFixed(8)}`);
+                addLog(`Weight sum: ${weightSum.toFixed(8)}`);
+                addLog(`Extracted value: ${extractedValue}`);
+                
+                // Compare with expected
+                const difference = Math.abs(extractedValue - TEST_PARAMS.expectedValue);
+                const tolerance = 0.00001;
+                const success = difference < tolerance;
+                
+                addLog(`Expected value: ${TEST_PARAMS.expectedValue}`);
+                addLog(`Difference: ${difference}`);
+                addLog(`Test ${success ? 'PASSED' : 'FAILED'}`);
+                
+                // Show results
+                showResults(`
+                    <div class="result ${success ? 'success' : 'error'}">
+                        <div class="status ${success ? 'success' : 'error'}">
+                            ${success ? '✓ TEST PASSED' : '✗ TEST FAILED'}
+                        </div>
+                        <div class="param-grid">
+                            <div class="param-label">Extracted Value:</div>
+                            <div class="param-value">${extractedValue.toFixed(8)}</div>
+                            
+                            <div class="param-label">Expected Value:</div>
+                            <div class="param-value">${TEST_PARAMS.expectedValue.toFixed(8)}</div>
+                            
+                            <div class="param-label">Difference:</div>
+                            <div class="param-value">${difference.toFixed(10)}</div>
+                            
+                            <div class="param-label">Tolerance:</div>
+                            <div class="param-value">${tolerance}</div>
+                        </div>
+                    </div>
+                    
+                    <h3>Nearest Neighbor Cells (Expanding Box Search)</h3>
+                    ${neighboursHtml}
+                `);
+                
+            } catch (error) {
+                addLog(`ERROR: ${error.message}`);
+                console.error(error);
+                showResults(`
+                    <div class="result error">
+                        <div class="status error">✗ TEST ERROR</div>
+                        <p>${error.message}</p>
+                        <pre>${error.stack}</pre>
+                    </div>
+                `);
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Run Test Again';
+            }
+        }
+        
+        // Make runTest available globally
+        window.runTest = runTest;
+    </script>
+</body>
+</html>

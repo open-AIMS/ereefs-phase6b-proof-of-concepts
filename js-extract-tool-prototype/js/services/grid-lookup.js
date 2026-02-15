@@ -10,8 +10,8 @@
  * In production, integrate kdbush library from CDN for better performance.
  */
 
-import { haversineDistance, pointInCell, calculateBilinearWeights, calculateIDWWeights, distanceInPixels } from '../utils/geometry.js';
-import { fetchGridData } from './opendap.js';
+import {calculateBilinearWeights, calculateLinearIDWWeights, pointInCell} from '../utils/geometry.js';
+import {fetchGridData} from './opendap.js';
 
 // Re-export fetchGridData for convenience
 export { fetchGridData };
@@ -26,6 +26,13 @@ const LAND_VALUE = -99.0;
  * This is used as a fallback if model configuration doesn't specify maxDistanceKm
  */
 const DEFAULT_MAX_EXTRAPOLATION_KM = 5.0;
+
+/**
+ * Constants for expanding box search (matching ncaggregate)
+ */
+const DEFAULT_MINIMUM_NEIGHBOURS = 6;
+const BOX_WIDTH_INCREASE_INCREMENT = 0.03;
+const MAX_BOX_WIDTH_INCREASES = 6;
 
 /**
  * GridLookup class for spatial point classification
@@ -63,15 +70,19 @@ export class GridLookup {
         
         console.log(`[Grid Lookup] Extrapolation distance: ${this.maxExtrapolationKm} km`);
         
-        // Build index of wet cells
+        // Build index of wet cells and spatial indexes
         this.wetCells = [];
+        this.latIndex = new Map(); // lat -> array of cell indices
+        this.lonIndex = new Map(); // lon -> array of cell indices
         this.buildWetCellsIndex();
         
-        console.log(`[Grid Lookup] Indexed ${this.wetCells.length} wet cells`);
+        console.log(`[Grid Lookup] Indexed ${this.wetCells.length} cells with valid coordinates`);
     }
     
     /**
-     * Build index of wet cells (where botz !== -99.0 and not NaN)
+     * Build index of cells for spatial search.
+     * Matches ncaggregate behavior: includes ALL cells with valid lat/lon coordinates,
+     * regardless of botz value. NaN values are filtered during weighted average calculation.
      */
     buildWetCellsIndex() {
         const rows = this.latGrid.length;
@@ -83,14 +94,16 @@ export class GridLookup {
                 const lon = this.lonGrid[j][i];
                 const botz = this.botzGrid[j][i];
                 
-                // Skip cells outside grid (NaN) or on land (botz = -99.0)
-                if (isNaN(lat) || isNaN(lon) || botz === this.landValue || isNaN(botz)) {
+                // Match ncaggregate: only skip cells with NaN lat/lon
+                // Do NOT filter by botz here - NaN values are handled during interpolation
+                if (isNaN(lat) || isNaN(lon)) {
                     continue;
                 }
                 
                 // Get cell corners
                 const corners = this.getCellCorners(i, j);
                 
+                const cellIndex = this.wetCells.length;
                 this.wetCells.push({
                     i,
                     j,
@@ -99,6 +112,17 @@ export class GridLookup {
                     botz,
                     corners
                 });
+                
+                // Build spatial indexes for expanding box search
+                if (!this.latIndex.has(lat)) {
+                    this.latIndex.set(lat, []);
+                }
+                this.latIndex.get(lat).push(cellIndex);
+                
+                if (!this.lonIndex.has(lon)) {
+                    this.lonIndex.set(lon, []);
+                }
+                this.lonIndex.get(lon).push(cellIndex);
             }
         }
     }
@@ -119,27 +143,81 @@ export class GridLookup {
     }
     
     /**
-     * Find nearest wet cells to a point
+     * Find nearest wet cells to a point using expanding box search (matching ncaggregate)
+     * Starts with a box around the point and expands by BOX_WIDTH_INCREASE_INCREMENT
+     * until it finds at least minimumNeighbours cells or reaches MAX_BOX_WIDTH_INCREASES
+     * 
      * @param {number} lat - Point latitude
      * @param {number} lon - Point longitude
-     * @param {number} count - Number of neighbors to return
-     * @returns {Array<Object>} Array of nearest cells with distances
+     * @param {number} minimumNeighbours - Minimum number of neighbours to find (default 6)
+     * @returns {Array<Object>} Array of nearest cells with distances, sorted by distance
      */
-    findNearestWetCells(lat, lon, count = 4) {
+    findNearestWetCells(lat, lon, minimumNeighbours = DEFAULT_MINIMUM_NEIGHBOURS) {
         if (this.wetCells.length === 0) {
             return [];
         }
         
-        // Calculate distances to all wet cells
-        const cellsWithDistance = this.wetCells.map(cell => ({
-            ...cell,
-            distance: haversineDistance(lat, lon, cell.lat, cell.lon)
-        }));
+        // Get sorted arrays of unique lat/lon values
+        const sortedLats = Array.from(this.latIndex.keys()).sort((a, b) => a - b);
+        const sortedLons = Array.from(this.lonIndex.keys()).sort((a, b) => a - b);
+        
+        let indexesWithinBox = new Set();
+        let boxWidth = 0.0;
+        
+        // Expand box until we find enough neighbours or reach max expansions
+        while (indexesWithinBox.size < minimumNeighbours && 
+               boxWidth < BOX_WIDTH_INCREASE_INCREMENT * MAX_BOX_WIDTH_INCREASES) {
+            boxWidth += BOX_WIDTH_INCREASE_INCREMENT;
+            
+            // Find all cells within lat range [lat - boxWidth, lat + boxWidth]
+            const latMin = lat - boxWidth;
+            const latMax = lat + boxWidth;
+            const matchByLatitude = new Set();
+            
+            for (const cellLat of sortedLats) {
+                if (cellLat >= latMin && cellLat <= latMax) {
+                    const indices = this.latIndex.get(cellLat);
+                    indices.forEach(idx => matchByLatitude.add(idx));
+                }
+            }
+            
+            // Find all cells within lon range [lon - boxWidth, lon + boxWidth]
+            const lonMin = lon - boxWidth;
+            const lonMax = lon + boxWidth;
+            const matchByLongitude = new Set();
+            
+            for (const cellLon of sortedLons) {
+                if (cellLon >= lonMin && cellLon <= lonMax) {
+                    const indices = this.lonIndex.get(cellLon);
+                    indices.forEach(idx => matchByLongitude.add(idx));
+                }
+            }
+            
+            // Intersection: cells that are in both lat AND lon ranges
+            indexesWithinBox.clear();
+            for (const idx of matchByLatitude) {
+                if (matchByLongitude.has(idx)) {
+                    indexesWithinBox.add(idx);
+                }
+            }
+        }
+        
+        // Calculate Euclidean distances to all cells found in the box
+        const neighbours = [];
+        for (const cellIndex of indexesWithinBox) {
+            const cell = this.wetCells[cellIndex];
+            const distance = Math.sqrt(
+                Math.pow(lat - cell.lat, 2) + Math.pow(lon - cell.lon, 2)
+            );
+            neighbours.push({
+                ...cell,
+                distance
+            });
+        }
         
         // Sort by distance and return top N
-        cellsWithDistance.sort((a, b) => a.distance - b.distance);
-        
-        return cellsWithDistance.slice(0, count);
+        neighbours.sort((a, b) => a.distance - b.distance);
+        return neighbours.slice(0, Math.min(minimumNeighbours, neighbours.length));
     }
     
     /**
@@ -168,7 +246,16 @@ export class GridLookup {
     }
     
     /**
-     * Classify a point as inside, extrapolate, or outside
+     * Classify a point as inside, extrapolate, or outside and assign interpolation data.
+     *
+     * When interpolation === 'bilinear' AND the point falls inside a grid cell,
+     * we return bilinear weights for the containing cell's 4 corners and set
+     * method = 'bilinear'.  If any corner has NaN coordinates the bilinear path
+     * cannot be used and we fall back to the IDW weighted average.
+     *
+     * For all other cases (nearest-neighbour, extrapolated, or bilinear-fallback)
+     * we use the ncaggregate-matching expanding-box IDW approach.
+     *
      * @param {number} lat - Point latitude
      * @param {number} lon - Point longitude
      * @param {Array<number>} requestedDepths - Depths requested by user
@@ -178,8 +265,8 @@ export class GridLookup {
     classifyPoint(lat, lon, requestedDepths = [], interpolation = 'nearest') {
         const maxExtrapolationKm = this.maxExtrapolationKm;
         
-        // Find nearest wet cells
-        const nearest = this.findNearestWetCells(lat, lon, 10);
+        // Always find nearest cells (needed for IDW and as bilinear fallback)
+        const nearest = this.findNearestWetCells(lat, lon, DEFAULT_MINIMUM_NEIGHBOURS);
         
         if (nearest.length === 0) {
             return {
@@ -190,25 +277,51 @@ export class GridLookup {
         
         const closestWetCell = nearest[0];
         
+        // Pre-compute IDW weights (used by 'nearest' mode and as bilinear fallback)
+        const weights = calculateLinearIDWWeights(lat, lon, nearest);
+        
         // Check if point is inside ANY of the nearby wet cells
-        // Not just the closest one - cell centers don't perfectly represent containment
         for (const cell of nearest) {
             if (pointInCell(lat, lon, cell.corners)) {
                 // Point is inside this wet cell
                 
                 // Validate requested depths against botz
-                // botz is positive (seafloor depth), requested depths are negative
                 const maxValidDepth = cell.botz;
                 const depthWarnings = requestedDepths
                     .filter(d => Math.abs(d) > maxValidDepth)
                     .map(d => `Depth ${d}m exceeds seafloor (${cell.botz}m)`);
                 
+                // --- Bilinear path ---
+                if (interpolation === 'bilinear') {
+                    // Check that all 4 corner coordinates are valid
+                    const { c00, c10, c01, c11 } = cell.corners;
+                    const cornersValid = [c00, c10, c01, c11].every(
+                        c => !isNaN(c.lat) && !isNaN(c.lon)
+                    );
+                    
+                    if (cornersValid) {
+                        return {
+                            type: 'inside',
+                            cell: { i: cell.i, j: cell.j },
+                            botz: cell.botz,
+                            nearestCells: nearest,
+                            weights: calculateBilinearWeights(lat, lon, cell.corners),
+                            method: 'bilinear',
+                            distanceKm: cell.distance,
+                            depthWarnings
+                        };
+                    }
+                    // Corners invalid → fall through to IDW weighted
+                }
+                
+                // --- Nearest-neighbour / IDW weighted path ---
                 return {
                     type: 'inside',
                     cell: { i: cell.i, j: cell.j },
                     botz: cell.botz,
-                    weights: calculateBilinearWeights(lat, lon, cell.corners),
-                    method: interpolation,
+                    nearestCells: nearest,
+                    weights: weights,
+                    method: 'weighted',
                     distanceKm: cell.distance,
                     depthWarnings
                 };
@@ -217,15 +330,15 @@ export class GridLookup {
         
         // Point is not inside any wet cell
         // Check if it's close enough for extrapolation
-        const distKm = closestWetCell.distance;
+        const distKm = closestWetCell.distance * 111.0; // Convert degrees to approximate km
         
         if (distKm <= maxExtrapolationKm) {
-            // Close enough for extrapolation using IDW
+            // Close enough for extrapolation using linear IDW
             return {
                 type: 'extrapolate',
-                nearestCells: nearest.slice(0, 4),
-                weights: calculateIDWWeights(lat, lon, nearest.slice(0, 4)),
-                method: 'idw',
+                nearestCells: nearest,
+                weights: weights,
+                method: 'weighted',
                 distanceKm: distKm,
                 botz: closestWetCell.botz,
                 warning: `Site is ${distKm.toFixed(2)} km from nearest wet cell (extrapolation will be used)`
@@ -253,8 +366,8 @@ export async function createGridLookup(model) {
     
     // Extract extrapolation configuration from model
     const maxExtrapolationKm = model.extrapolation?.maxDistanceKm ?? DEFAULT_MAX_EXTRAPOLATION_KM;
-    
-    const lookup = new GridLookup(
+
+    return new GridLookup(
         gridData.lat,
         gridData.lon,
         gridData.botz,
@@ -263,8 +376,6 @@ export async function createGridLookup(model) {
             maxExtrapolationKm: maxExtrapolationKm
         }
     );
-    
-    return lookup;
 }
 
 /**
@@ -306,11 +417,7 @@ export function isSiteValid(site, extrapolationEnabled = true) {
         return true;
     }
     
-    if (site.type === 'extrapolate' && extrapolationEnabled) {
-        return true;
-    }
-    
-    return false;
+    return site.type === 'extrapolate' && extrapolationEnabled;
 }
 
 /**

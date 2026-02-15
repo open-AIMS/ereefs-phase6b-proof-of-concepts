@@ -169,9 +169,11 @@ function clusterSitesSpatially(sites, interpolation) {
 }
 
 /**
- * Create bounding box for a set of sites
+ * Create bounding box for a set of sites.
+ * Includes all 6 nearest neighbor cells for IDW weighted averaging.
+ * For bilinear sites, also includes the +1 offset corners of the containing cell.
  * 
- * @param {Array} sites - Array of site objects with i, j coordinates
+ * @param {Array} sites - Array of site objects with nearestCells
  * @param {string} interpolation - Interpolation method ('nearest' or 'bilinear')
  * @returns {Object} Bounding box with iMin, iMax, jMin, jMax
  */
@@ -186,30 +188,37 @@ function createBoundingBox(sites, interpolation) {
     let jMax = -Infinity;
     
     for (const site of sites) {
-        if (site.i < iMin) iMin = site.i;
-        if (site.i > iMax) iMax = site.i;
-        if (site.j < jMin) jMin = site.j;
-        if (site.j > jMax) jMax = site.j;
+        // Include all nearest neighbor cells in bounding box (needed for IDW / fallback)
+        if (site.nearestCells && site.nearestCells.length > 0) {
+            for (const cell of site.nearestCells) {
+                if (cell.i < iMin) iMin = cell.i;
+                if (cell.i > iMax) iMax = cell.i;
+                if (cell.j < jMin) jMin = cell.j;
+                if (cell.j > jMax) jMax = cell.j;
+            }
+        } else if (site.i !== undefined && site.j !== undefined) {
+            // Fallback to site's primary cell if nearestCells not available
+            if (site.i < iMin) iMin = site.i;
+            if (site.i > iMax) iMax = site.i;
+            if (site.j < jMin) jMin = site.j;
+            if (site.j > jMax) jMax = site.j;
+        }
+        
+        // For bilinear sites, ensure the +1 corners are also within the bbox
+        if (site.method === 'bilinear' && site.cell) {
+            const ci = site.cell.i;
+            const cj = site.cell.j;
+            if (ci + 1 > iMax) iMax = ci + 1;
+            if (cj + 1 > jMax) jMax = cj + 1;
+        }
     }
     
-    // Expand by 1 pixel for bilinear interpolation only
-    // For nearest neighbour, use exact cell indices
-    if (interpolation === 'bilinear') {
-        return {
-            iMin: Math.max(0, iMin - 1),
-            iMax: iMax + 1,
-            jMin: Math.max(0, jMin - 1),
-            jMax: jMax + 1
-        };
-    } else {
-        // Nearest neighbour - no expansion needed
-        return {
-            iMin: iMin,
-            iMax: iMax,
-            jMin: jMin,
-            jMax: jMax
-        };
-    }
+    return {
+        iMin: iMin,
+        iMax: iMax,
+        jMin: jMin,
+        jMax: jMax
+    };
 }
 
 /**

@@ -51,16 +51,6 @@
             max-height: 400px;
             overflow-y: auto;
         }
-        .success {
-            border-left: 4px solid #4caf50;
-        }
-        .error {
-            border-left: 4px solid #f44336;
-            background: #ffebee;
-        }
-        .info {
-            border-left: 4px solid #2196f3;
-        }
         .test-controls {
             margin: 15px 0;
         }
@@ -146,8 +136,8 @@
 
     <script type="module">
         import { loadConfiguration, getModelConfig, getActiveModels } from './js/services/config-loader.js';
-        import { dateToTimeIndex, formatDateISO, daysBetween, addDays, toBrisbaneTime } from './js/utils/dates.js';
-        import { parseCSV, sitesToCSV } from './js/utils/csv-parser.js';
+        import { dateToTimeIndex, daysBetween, addDays, toBrisbaneTime } from './js/utils/dates.js';
+        import { parseCSV } from './js/utils/csv-parser.js';
         import * as geometry from './js/utils/geometry.js';
         import { constructOpenDAPUrl } from './js/services/opendap.js';
         import { createGridLookup, validateSites } from './js/services/grid-lookup.js';
@@ -327,12 +317,12 @@ Out of Range,-95.0,147.48`;
                 };
                 const weights = geometry.calculateBilinearWeights(-18.5, 147.5, corners);
                 
-                const neighbors = [
+                const neighbours = [
                     {lat: -18.0, lon: 147.0},
                     {lat: -18.0, lon: 148.0},
                     {lat: -19.0, lon: 147.0}
                 ];
-                const idwWeights = geometry.calculateIDWWeights(-18.5, 147.5, neighbors);
+                const idwWeights = geometry.calculateIDWWeights(-18.5, 147.5, neighbours);
                 
                 resultDiv.className = 'result success';
                 resultDiv.textContent = `✓ Weight calculations working!\n\n` +

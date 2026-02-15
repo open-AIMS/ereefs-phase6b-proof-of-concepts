@@ -9,9 +9,10 @@
  * - Error handling and recovery
  */
 
-import { constructOpenDAPUrl, parseASCIIResponse, reconstructMultiDimensionalArray } from './opendap.js';
-import { getJob, updateJob, updateJobStatus, markChunkCompleted, markChunkFailed } from '../storage/jobs-store.js';
-import { storeChunk } from '../storage/chunks-store.js';
+import {constructOpenDAPUrl, parseASCIIResponse, reconstructMultiDimensionalArray} from './opendap.js';
+import {calculateLinearIDWWeights} from '../utils/geometry.js';
+import {getJob, markChunkCompleted, markChunkFailed, updateJob, updateJobStatus} from '../storage/jobs-store.js';
+import {storeChunk} from '../storage/chunks-store.js';
 
 /**
  * Retry configuration
@@ -164,8 +165,7 @@ async function downloadChunkWithRetry(chunk, model, job) {
     while (attempt < MAX_RETRIES) {
         try {
             // Download chunk
-            const data = await downloadChunk(chunk, model, job);
-            return data;
+            return await downloadChunk(chunk, model, job);
             
         } catch (error) {
             lastError = error;
@@ -224,9 +224,7 @@ async function downloadChunk(chunk, model, job) {
     const parsedData = parseASCIIResponse(responseText, params);
     
     // Transform to chunk format
-    const chunkData = transformToChunkFormat(parsedData, chunk, job);
-    
-    return chunkData;
+    return transformToChunkFormat(parsedData, chunk, job);
 }
 
 /**
@@ -276,10 +274,9 @@ function transformToChunkFormat(parsedData, chunk, job) {
                 // Extract values for each site in this chunk
                 for (const siteIndex of chunk.sites) {
                     const site = job.sites[siteIndex];
-                    const values = extractSiteTimeSeries4D(
+                    data[variable][depthKey][site.name] = extractSiteTimeSeries4D(
                         multiDimArray, site, d, chunk, actualTimeSteps, job
                     );
-                    data[variable][depthKey][site.name] = values;
                 }
             }
         } else {
@@ -288,10 +285,9 @@ function transformToChunkFormat(parsedData, chunk, job) {
             
             for (const siteIndex of chunk.sites) {
                 const site = job.sites[siteIndex];
-                const values = extractSiteTimeSeries3D(
+                data[variable]['surface'][site.name] = extractSiteTimeSeries3D(
                     multiDimArray, site, chunk, actualTimeSteps, job
                 );
-                data[variable]['surface'][site.name] = values;
             }
         }
     }
@@ -383,8 +379,13 @@ function extractSiteTimeSeries3D(multiDimArray, site, chunk, numTimeSteps, job) 
 }
 
 /**
- * Extract a single value with interpolation applied
- * 
+ * Extract a single value with interpolation applied.
+ *
+ * Depending on site.method (set by classifyPoint):
+ *   'bilinear'  → bilinear from 4 cell corners, falls back to IDW weighted if
+ *                  any corner value is NaN
+ *   'weighted'  → IDW weighted average of 6 nearest cells (ncaggregate-matching)
+ *
  * @param {Array} grid2D - 2D grid slice [j][i]
  * @param {number} localI - Local i index within chunk bbox
  * @param {number} localJ - Local j index within chunk bbox
@@ -394,21 +395,12 @@ function extractSiteTimeSeries3D(multiDimArray, site, chunk, numTimeSteps, job) 
  * @returns {number} Extracted/interpolated value
  */
 function extractValueWithInterpolation(grid2D, localI, localJ, site, chunk, job) {
-    // Determine interpolation method
-    // site.method is set during Step 4 validation: 'nearest', 'bilinear', or 'idw'
-    const method = job.interpolation || 'nearest';
-    
     try {
-        if (site.method === 'idw' && job.extrapolation) {
-            // IDW extrapolation for land sites
-            return extractIDWValue(grid2D, site, chunk);
-        } else if (method === 'bilinear' && site.method !== 'idw') {
-            // Bilinear interpolation for inside-grid sites
-            return extractBilinearValue(grid2D, localI, localJ, site, chunk);
-        } else {
-            // Nearest neighbor (default)
-            return grid2D[localJ]?.[localI] ?? NaN;
+        if (site.method === 'bilinear') {
+            return extractBilinearValue(grid2D, site, chunk);
         }
+        // Default: weighted averaging (ncaggregate-matching)
+        return extractWeightedValue(grid2D, site, chunk);
     } catch (error) {
         console.warn(`[DownloadManager] Interpolation error for site ${site.name}: ${error.message}`);
         return NaN;
@@ -416,51 +408,97 @@ function extractValueWithInterpolation(grid2D, localI, localJ, site, chunk, job)
 }
 
 /**
- * Extract bilinear interpolated value from 2x2 grid
- * 
+ * Extract value using bilinear interpolation from the 4 corners of the
+ * containing grid cell.  Falls back to IDW weighted average if any corner
+ * value is NaN (e.g. land cell corner).
+ *
  * @param {Array} grid2D - 2D grid slice [j][i]
- * @param {number} localI - Local i index
- * @param {number} localJ - Local j index
- * @param {Object} site - Site with bilinear weights
+ * @param {Object} site - Site with weights ({w00,w10,w01,w11}), cell, and nearestCells
  * @param {Object} chunk - Chunk definition
  * @returns {number} Interpolated value
  */
-function extractBilinearValue(grid2D, localI, localJ, site, chunk) {
-    // Use pre-computed weights from site validation if available
-    if (site.weights && site.weights.length === 4) {
-        // Get 2x2 corner values around the site
-        const v00 = grid2D[localJ]?.[localI] ?? NaN;
-        const v10 = grid2D[localJ]?.[localI + 1] ?? NaN;
-        const v01 = grid2D[localJ + 1]?.[localI] ?? NaN;
-        const v11 = grid2D[localJ + 1]?.[localI + 1] ?? NaN;
-        
-        // Apply bilinear weights: [w00, w10, w01, w11]
-        const [w00, w10, w01, w11] = site.weights;
-        
-        // If any value is NaN, fall back to nearest
-        if (isNaN(v00) || isNaN(v10) || isNaN(v01) || isNaN(v11)) {
-            return grid2D[localJ]?.[localI] ?? NaN;
-        }
-        
-        return w00 * v00 + w10 * v10 + w01 * v01 + w11 * v11;
+function extractBilinearValue(grid2D, site, chunk) {
+    if (!site.weights || !site.cell) {
+        return extractWeightedValueFromCells(grid2D, site, chunk);
     }
     
-    // Fallback to nearest neighbor
-    return grid2D[localJ]?.[localI] ?? NaN;
+    const { i, j } = site.cell;
+    const { w00, w10, w01, w11 } = site.weights;
+    
+    // Convert global indices to local chunk indices for 4 corners
+    const li = i - chunk.bbox.iMin;
+    const lj = j - chunk.bbox.jMin;
+    
+    // Get the 4 corner values: (i,j), (i+1,j), (i,j+1), (i+1,j+1)
+    const v00 = grid2D[lj]?.[li];
+    const v10 = grid2D[lj]?.[li + 1];
+    const v01 = grid2D[lj + 1]?.[li];
+    const v11 = grid2D[lj + 1]?.[li + 1];
+    
+    // If ANY corner value is NaN or missing, fall back to IDW weighted average
+    if (v00 === undefined || v10 === undefined || v01 === undefined || v11 === undefined ||
+        isNaN(v00) || isNaN(v10) || isNaN(v01) || isNaN(v11)) {
+        return extractWeightedValueFromCells(grid2D, site, chunk);
+    }
+    
+    // Compute bilinear interpolation
+    return w00 * v00 + w10 * v10 + w01 * v01 + w11 * v11;
 }
 
 /**
- * Extract IDW interpolated value from nearest wet cells
+ * IDW fallback for bilinear sites: computes linear IDW weights on-the-fly
+ * from site.nearestCells, then performs weighted average.
+ *
+ * @param {Array} grid2D - 2D grid slice [j][i]
+ * @param {Object} site - Site with nearestCells and lat/lon
+ * @param {Object} chunk - Chunk definition
+ * @returns {number} Weighted interpolated value
+ */
+function extractWeightedValueFromCells(grid2D, site, chunk) {
+    if (!site.nearestCells || site.nearestCells.length === 0) {
+        console.warn(`[DownloadManager] Site ${site.name} has no nearestCells for IDW fallback`);
+        return NaN;
+    }
+    
+    const idwWeights = calculateLinearIDWWeights(site.lat, site.lon, site.nearestCells);
+    
+    let weightedSum = 0;
+    let weightSum = 0;
+    
+    for (let i = 0; i < site.nearestCells.length; i++) {
+        const cell = site.nearestCells[i];
+        const weight = idwWeights[i] || 0;
+        
+        const cellLocalI = cell.i - chunk.bbox.iMin;
+        const cellLocalJ = cell.j - chunk.bbox.jMin;
+        
+        if (cellLocalI >= 0 && cellLocalJ >= 0 &&
+            grid2D[cellLocalJ] && grid2D[cellLocalJ][cellLocalI] !== undefined) {
+            const value = grid2D[cellLocalJ][cellLocalI];
+            
+            if (!isNaN(value)) {
+                weightedSum += weight * value;
+                weightSum += weight;
+            }
+        }
+    }
+    
+    return weightSum > 0 ? weightedSum / weightSum : NaN;
+}
+
+/**
+ * Extract weighted value from nearest wet cells using linear IDW
+ * This matches ncaggregate's weighted averaging approach
  * 
  * @param {Array} grid2D - 2D grid slice [j][i]
- * @param {Object} site - Site with IDW weights and nearestCells
+ * @param {Object} site - Site with weights and nearestCells
  * @param {Object} chunk - Chunk definition
- * @returns {number} IDW interpolated value
+ * @returns {number} Weighted interpolated value
  */
-function extractIDWValue(grid2D, site, chunk) {
-    // Use pre-computed IDW weights and nearest cells from validation
+function extractWeightedValue(grid2D, site, chunk) {
+    // Use pre-computed linear IDW weights and nearest cells from validation
     if (!site.nearestCells || !site.weights) {
-        console.warn(`[DownloadManager] IDW site ${site.name} missing weights/cells`);
+        console.warn(`[DownloadManager] Site ${site.name} missing weights/cells`);
         return NaN;
     }
     

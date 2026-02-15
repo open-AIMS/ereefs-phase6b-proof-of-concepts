@@ -51,14 +51,16 @@ export function StepOptions(container, { onValidationChange }) {
                         <input type="radio" name="interpolation" value="nearest" checked />
                         <div class="radio-content">
                             <strong>Nearest Neighbour</strong>
-                            <span class="help-text">Use value from closest grid cell (fastest)</span>
+                            <span class="help-text">Weighted average of 6 nearest grid cells using inverse-distance 
+                            weighting (matches ncaggregate)</span>
                         </div>
                     </label>
                     <label class="radio-item">
                         <input type="radio" name="interpolation" value="bilinear" />
                         <div class="radio-content">
                             <strong>Bilinear</strong>
-                            <span class="help-text">Weighted average from surrounding 2×2 grid cells (smoother)</span>
+                            <span class="help-text">Interpolates from 4 surrounding cell corners (smoother). Falls 
+                            back to nearest-neighbour where bilinear is not possible.</span>
                         </div>
                     </label>
                 </div>
